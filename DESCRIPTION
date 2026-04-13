@@ -1,0 +1,43 @@
+Package: inveCoveR
+Title: Integrated Framework for Assessing Biases and Gaps in Biodiversity Data
+Version: 0.1.0
+Authors@R: person("C.", "Ronquillo", role = c("aut", "cre"), 
+                  email = "your.email@example.com", 
+                  comment = c(ORCID = "0000-0000-0000-0000"))
+Description: Provides an integrated framework for assessing biases and gaps in 
+    biodiversity data, evaluating knowledge level (inventory completeness), 
+    knowledge coverage (environmental and temporal coverage), and sampling 
+    feasibility (accessibility and proximity to infrastructures).
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends:
+    R (>= 4.0)
+Imports:
+    data.table,
+    dplyr,
+    ggplot2,
+    gridExtra,
+    KnowBR,
+    methods,
+    sf,
+    tidyr,
+    geosphere,
+    stats,
+    terra,
+    psych,
+    ggside,   
+    grDevices,
+    graphics,
+    purrr
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat,
+    tidyterra,
+    viridis,
+    patchwork,
+    cowplot
+VignetteBuilder: knitr
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.0
