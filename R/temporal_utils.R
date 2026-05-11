@@ -1,6 +1,6 @@
 #' Prepare temporal data for analysis
 #'
-#' Validates and standardizes temporal occurrence data.
+#' Validates and standardizes temporal occurrence dataset.
 #'
 #' @param data Input data.frame
 #' @param species_col Name of species column

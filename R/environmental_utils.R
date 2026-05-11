@@ -157,7 +157,7 @@ calculate_schoeners_d <- function(x, y) {
   return(D)
 }
 
-#' Run null model for Schoener's D (climatic version)
+#' Run null model for Schoener's D
 #'
 #' @param env_space SpatRaster of environmental space
 #' @param area_freq Frequency raster of study area
@@ -166,18 +166,17 @@ calculate_schoeners_d <- function(x, y) {
 #' @return Vector of null D values
 #' @keywords internal
 #' @noRd
-run_null_model_climatic <- function(env_space, area_freq, n_samples, replications) {
+run_null_model <- function(env_space, area_freq, n_samples, replications) {
 
   # Get available cells
-  area_vals <- terra::values(area_freq)
-  available_cells <- which(!is.na(area_vals))
+  available_cells <- which(!is.na(terra::values(area_freq)))
   n_cells <- length(available_cells)
 
   if (n_cells == 0) {
     return(rep(NA, replications))
   }
 
-  area_probs <- area_vals[available_cells]
+  area_probs <- terra::values(area_freq)[available_cells]
   area_probs <- area_probs / sum(area_probs, na.rm = TRUE)
 
   null_d_values <- numeric(replications)
@@ -192,11 +191,11 @@ run_null_model_climatic <- function(env_space, area_freq, n_samples, replication
     null_freq <- env_space
     freq_table <- table(sampled_cells)
     terra::values(null_freq)[as.numeric(names(freq_table))] <- as.numeric(freq_table)
-    null_vals <- terra::values(null_freq)
-    null_vals[is.na(null_vals)] <- 0
+    null_freq[is.na(null_freq)] <- 0
 
     # Normalize and calculate D
-    null_probs <- null_vals / sum(null_vals, na.rm = TRUE)
+    null_probs <- terra::values(null_freq)
+    null_probs <- null_probs / sum(null_probs, na.rm = TRUE)
 
     null_d_values[i] <- calculate_schoeners_d(area_probs, null_probs[available_cells])
   }
@@ -301,3 +300,5 @@ plot_variance_explained_climatic <- function(var_explained) {
 
   ggplot2::ggsave("variance_explained.png", p, width = 6, height = 5, dpi = 300)
 }
+
+

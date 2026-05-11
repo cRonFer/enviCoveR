@@ -168,7 +168,9 @@ aggregate_to_grid <- function(raster, grid, fun = "min") {
 #' @param study_area Study area polygon
 #' @keywords internal
 #' @noRd
-create_environmental_distance_map <- function(standardized_raster, ws_centroids = NULL, study_area = NULL) {
+create_environmental_distance_map <- function(standardized_raster,
+                                              ws_centroids = NULL,
+                                              study_area = NULL) {
 
   # Convert raster to data frame for ggplot
   raster_df <- as.data.frame(standardized_raster, xy = TRUE)

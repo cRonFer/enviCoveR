@@ -51,3 +51,27 @@ calculate_min_distances <- function(estNO_WS, est_WS) {
     normalized = normalized
   ))
 }
+
+#' Normalize distance values to 0-1 scale
+#'
+#' @param distances Numeric vector of distances
+#' @return Normalized distances
+#' @keywords internal
+#' @noRd
+normalize_distances_vector <- function(distances) {
+
+  distances <- distances[!is.na(distances)]
+
+  if (length(distances) == 0) {
+    return(numeric(0))
+  }
+
+  min_val <- min(distances, na.rm = TRUE)
+  max_val <- max(distances, na.rm = TRUE)
+
+  if (max_val == min_val || max_val == 0) {
+    return(rep(0, length(distances)))
+  }
+
+  return((distances - min_val) / (max_val - min_val))
+}
