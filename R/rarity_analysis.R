@@ -9,7 +9,7 @@
 #' @return List of rarity analysis results
 #' @keywords internal
 #' @noRd
-perform_rarity_analysis_climatic <- function(area_freq, ws_freq, pca_raster,
+perform_rarity_analysis <- function(area_freq, ws_freq, pca_raster,
                                              pca_values, ws_centroids) {
 
   # Get area frequencies
@@ -101,7 +101,7 @@ perform_rarity_analysis_climatic <- function(area_freq, ws_freq, pca_raster,
   return(results)
 }
 
-#' Create rarity analysis plots (climatic version)
+#' Create rarity analysis plots
 #'
 #' @param rarity_raster SpatRaster of rarity index
 #' @param pca_raster SpatRaster of PCA scores
@@ -110,7 +110,7 @@ perform_rarity_analysis_climatic <- function(area_freq, ws_freq, pca_raster,
 #' @param sampled_rarity Vector of sampled rarity values
 #' @keywords internal
 #' @noRd
-create_rarity_plots_climatic <- function(rarity_raster, pca_raster, ws_centroids,
+create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
                                          area_rarity, sampled_rarity) {
 
   # Rarity color palette
@@ -121,11 +121,12 @@ create_rarity_plots_climatic <- function(rarity_raster, pca_raster, ws_centroids
   density_data <- stats::density(area_rarity, na.rm = TRUE)
   color_palette <- rarity_colors(100)
 
-  grDevices::png("rarity_density_plot.png", width = 10, height = 5, units = "in", res = 300)
+  grDevices::png("rarity_density_plot.png", width = 10, height = 5,
+                 units = "in", res = 300)
 
   graphics::plot(density_data,
-                 main = "Climate Rarity Distribution",
-                 xlab = "Climate rarity index",
+                 main = "Env. Rarity Distribution",
+                 xlab = "Env. rarity index",
                  ylab = "Density",
                  font = 2, font.lab = 2,
                  cex.lab = 1.4, cex.axis = 1.2,
@@ -205,7 +206,7 @@ create_rarity_plots_climatic <- function(rarity_raster, pca_raster, ws_centroids
       ggplot2::theme_minimal() +
       ggplot2::theme(plot.title = ggplot2::element_text(size = 14, face = "bold"),
                      legend.position = "right") +
-      ggplot2::labs(title = "Climate Rarity Index in Geographic Space") +
+      ggplot2::labs(title = "Rarity Index in Geographic Space") +
       ggplot2::coord_sf(xlim = c(ws_bbox["xmin"], ws_bbox["xmax"]),
                         ylim = c(ws_bbox["ymin"], ws_bbox["ymax"]))
 

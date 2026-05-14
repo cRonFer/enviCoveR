@@ -85,27 +85,27 @@ create_temporal_maps <- function(grid_temp, study_area_pol) {
   ggplot2::ggsave("Median_Temporal_Coverage_Map.png",
                   map_plot, dpi = 500, width = 8, height = 8)
 
-  # Map of Q1 temporal coverage
-  if ("year_q1" %in% names(grid_temp)) {
-    map_plot <- map_std_variable(grid_var = grid_temp,
-                                 var = year_q1,
-                                 study_area = study_area_pol,
-                                 grid_WS = grid_temp,
-                                 title = "First Quartile Temporal Coverage (Year)")
-    ggplot2::ggsave("Q1_Temporal_Coverage_Map.png",
-                    map_plot, dpi = 500, width = 8, height = 8)
-  }
+  # # Map of Q1 temporal coverage
+  # if ("year_q1" %in% names(grid_temp)) {
+  #   map_plot <- map_std_variable(grid_var = grid_temp,
+  #                                var = year_q1,
+  #                                study_area = study_area_pol,
+  #                                grid_WS = grid_temp,
+  #                                title = "First Quartile Temporal Coverage (Year)")
+  #   ggplot2::ggsave("Q1_Temporal_Coverage_Map.png",
+  #                   map_plot, dpi = 500, width = 8, height = 8)
+  # }
 
-  # Map of Q3 temporal coverage
-  if ("year_q3" %in% names(grid_temp)) {
-    map_plot <- map_std_variable(grid_var = grid_temp,
-                                 var = year_q3,
-                                 study_area = study_area_pol,
-                                 grid_WS = grid_temp,
-                                 title = "Third Quartile Temporal Coverage (Year)")
-    ggplot2::ggsave("Q3_Temporal_Coverage_Map.png",
-                    map_plot, dpi = 500, width = 8, height = 8)
-  }
+  # # Map of Q3 temporal coverage
+  # if ("year_q3" %in% names(grid_temp)) {
+  #   map_plot <- map_std_variable(grid_var = grid_temp,
+  #                                var = year_q3,
+  #                                study_area = study_area_pol,
+  #                                grid_WS = grid_temp,
+  #                                title = "Third Quartile Temporal Coverage (Year)")
+  #   ggplot2::ggsave("Q3_Temporal_Coverage_Map.png",
+  #                   map_plot, dpi = 500, width = 8, height = 8)
+  # }
 
   # Map of IQR temporal coverage
   if ("year_iqr" %in% names(grid_temp)) {

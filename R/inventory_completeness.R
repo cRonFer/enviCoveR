@@ -149,7 +149,7 @@ inventory_completeness <- function(data,
 
   # Calculate standardized completeness (0-1 scale)
   est <- est %>%
-    dplyr::mutate(complet_std = 1 - (tidyr::replace_na(Completeness, 0) / 100)) %>%
+    dplyr::mutate(complet_std = tidyr::replace_na(Completeness, 0) / 100) %>%
     dplyr::mutate(well_surveyedC = dplyr::case_when(
       Records >= Records_t &
         Ratio >= Ratio_t &
@@ -193,7 +193,7 @@ inventory_completeness <- function(data,
   # Prepare standardized completeness map
   compSTD_shp <- comp_shp %>%
     sf::st_transform(crs) %>%
-    dplyr::mutate(complet_std = ifelse(is.na(complet_std), 1, complet_std))
+    dplyr::mutate(complet_std = ifelse(is.na(complet_std), 0, complet_std))
 
   compSTD_shp <- sf::st_intersection(compSTD_shp, study_area_pol)
 

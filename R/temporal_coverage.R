@@ -1,7 +1,7 @@
 #' Calculate temporal coverage of biodiversity records
 #'
 #' This function assesses the temporal coverage of occurrence records by calculating
-#' median, quartiles, and IQR of collection years per grid cell, and standardizes
+#' median, and IQR of collection years per grid cell, and standardizes
 #' the temporal dimension for priority analyses.
 #'
 #' @param data Data.frame with occurrence records. Must contain columns for
@@ -123,17 +123,17 @@ temporal_coverage <- function(data,
   # Calculate temporal statistics per cell
   result_median <- intersection_dt[, .(year_median = stats::median(year, na.rm = TRUE)),
                                    by = cell_id]
-  result_q1 <- intersection_dt[, .(year_q1 = stats::quantile(year, 0.25, na.rm = TRUE)),
-                               by = cell_id]
-  result_q3 <- intersection_dt[, .(year_q3 = stats::quantile(year, 0.75, na.rm = TRUE)),
-                               by = cell_id]
+  # result_q1 <- intersection_dt[, .(year_q1 = stats::quantile(year, 0.25, na.rm = TRUE)),
+  #                              by = cell_id]
+  # result_q3 <- intersection_dt[, .(year_q3 = stats::quantile(year, 0.75, na.rm = TRUE)),
+  #                              by = cell_id]
   result_iqr <- intersection_dt[, .(year_iqr = stats::IQR(year, na.rm = TRUE)),
                                 by = cell_id]
 
   # Combine all temporal statistics
   temporal_stats <- result_median %>%
-    dplyr::full_join(result_q1, by = "cell_id") %>%
-    dplyr::full_join(result_q3, by = "cell_id") %>%
+    # dplyr::full_join(result_q1, by = "cell_id") %>%
+    # dplyr::full_join(result_q3, by = "cell_id") %>%
     dplyr::full_join(result_iqr, by = "cell_id")
 
   # Merge with grid
@@ -158,35 +158,35 @@ temporal_coverage <- function(data,
 
   # Standardize temporal coverage (0-1 scale)
   # Values below yearMin become 0, above yearMax become 1, linear interpolation in between
-  grid_temp <- grid_temp %>%
-    dplyr::mutate(
-      year_standardized = dplyr::case_when(
-        year_median < yearMin ~ 0,
-        year_median > yearMax ~ 1,
-        TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
-      )
-    )
+  # grid_temp <- grid_temp %>%
+  #   dplyr::mutate(
+  #     year_standardized = dplyr::case_when(
+  #       year_median < yearMin ~ 0,
+  #       year_median > yearMax ~ 1,
+  #       TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
+  #     )
+  #   )
 
-  # Map of standardized temporal coverage
-  map_plot <- map_std_variable(grid_var = grid_temp,
-                               var = year_standardized,
-                               study_area = study_area_pol,
-                               grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
-                               title = "Standardized Temporal Coverage (0-1)")
-
-  ggplot2::ggsave("Temporal_Coverage_Standardized_Map.png",
-                  map_plot, dpi = 500, width = 8, height = 8)
+  # # Map of standardized temporal coverage
+  # map_plot <- map_std_variable(grid_var = grid_temp,
+  #                              var = year_standardized,
+  #                              study_area = study_area_pol,
+  #                              grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
+  #                              title = "Standardized Temporal Coverage (0-1)")
+  #
+  # ggplot2::ggsave("Temporal_Coverage_Standardized_Map.png",
+  #                 map_plot, dpi = 500, width = 8, height = 8)
 
   # Bivariate map: Median vs IQR
-  map_biv <- map_bivariate(grid_var = grid_temp,
-                           study_area = study_area_pol,
-                           grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
-                           var1 = year_median,
-                           var2 = year_iqr,
-                           title = "Median vs IQR Temporal Coverage")
-
-  ggplot2::ggsave("Median_vs_IQR_Coverage_Map.png",
-                  map_biv, dpi = 500, width = 8, height = 8)
+  # map_biv <- map_bivariate(grid_var = grid_temp,
+  #                          study_area = study_area_pol,
+  #                          grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
+  #                          var1 = year_median,
+  #                          var2 = year_iqr,
+  #                          title = "Median vs IQR Temporal Coverage")
+  #
+  # ggplot2::ggsave("Median_vs_IQR_Coverage_Map.png",
+  #                 map_biv, dpi = 500, width = 8, height = 8)
 
   message(paste("Analysis complete! Results saved to:", output_dir))
   message(paste("Cells processed:", nrow(grid_temp)))

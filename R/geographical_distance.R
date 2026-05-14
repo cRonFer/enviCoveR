@@ -213,18 +213,18 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                     width = 6, height = 8)
   }
 
-  # Map 2: Geographic distance (km)
-  if ("min_distance_km" %in% names(estNO_WS)) {
-    map_plot <- map_std_variable(
-      study_area = study_area_pol,
-      grid_var = estNO_WS,
-      var = min_distance_km,
-      grid_WS = est_WS,
-      title = "Geographic Distance to WS cells (km)"
-    )
-    ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
-                    width = 6, height = 8)
-  }
+  # # Map 2: Geographic distance (km)
+  # if ("min_distance_km" %in% names(estNO_WS)) {
+  #   map_plot <- map_std_variable(
+  #     study_area = study_area_pol,
+  #     grid_var = estNO_WS,
+  #     var = min_distance_km,
+  #     grid_WS = est_WS,
+  #     title = "Geographic Distance to WS cells (km)"
+  #   )
+  #   ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
+  #                   width = 6, height = 8)
+  # }
 
   # Map 3: Normalized distance (0-1)
   if ("min_distance_norm" %in% names(estNO_WS)) {
@@ -239,18 +239,18 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                     width = 6, height = 8)
   }
 
-  # Map 4: Inverse completeness (priority by completeness alone)
-  if ("complet_inv" %in% names(estNO_WS)) {
-    map_plot <- map_std_variable(
-      study_area = study_area_pol,
-      grid_var = estNO_WS,
-      var = complet_inv,
-      grid_WS = est_WS,
-      title = "Priority by Completeness (1 - Std)"
-    )
-    ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
-                    width = 6, height = 8)
-  }
+  # # Map 4: Inverse completeness (priority by completeness alone)
+  # if ("complet_inv" %in% names(estNO_WS)) {
+  #   map_plot <- map_std_variable(
+  #     study_area = study_area_pol,
+  #     grid_var = estNO_WS,
+  #     var = complet_inv,
+  #     grid_WS = est_WS,
+  #     title = "Priority by Completeness (1 - Std)"
+  #   )
+  #   ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
+  #                   width = 6, height = 8)
+  # }
 
   message("All maps saved successfully")
 }

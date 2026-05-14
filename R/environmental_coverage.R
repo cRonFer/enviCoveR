@@ -1,4 +1,4 @@
-#' Calculate climatic coverage of biodiversity records
+#' Calculate environmental coverage of biodiversity records
 #'
 #' Assesses how well the environmental space is represented by occurrence records
 #' and well-surveyed cells using PCA-derived environmental axes. Can either
@@ -35,7 +35,7 @@
 #' @examples
 #' \dontrun{
 #' # Option 1: Calculate PCA from rasters
-#' result1 <- calculate_climatic_coverage(
+#' result1 <- calculate_env_coverage(
 #'   data = occurrence_data,
 #'   study_area = study_area_pol,
 #'   dir_e = "climatic_coverage",
@@ -45,21 +45,21 @@
 #' )
 #'
 #' # Option 2: Use user-provided PCA
-#' result2 <- calculate_climatic_coverage(
+#' result2 <- calculate_env_coverage(
 #'   data = occurrence_data,
 #'   study_area = study_area_pol,
 #'   dir_e = "climatic_coverage",
 #'   pca_method = "user_provided",
 #'   user_pca = my_pca_raster,
-#'   pc1_var = 0.35,
-#'   pc2_var = 0.28,
+#'   pc1_var = 0,
+#'   pc2_var = 0,
 #'   well_surveyed_centroids = ws_centroids
 #' )
 #' }
 #'
 #' @importFrom terra extract cells values rast mask crop aggregate
 #' @importFrom stats ks.test kruskal.test density runif
-calculate_climatic_coverage <- function(data,
+calculate_env_coverage <- function(data,
                                         study_area,
                                         dir_e,
                                         root_wd = "~",
@@ -92,7 +92,7 @@ calculate_climatic_coverage <- function(data,
   on.exit(setwd(root_wd))
 
   # Prepare occurrence data
-  data <- prepare_coordinate_data(data, species_col, lon_col, lat_col)
+  data <- prepare_species_data(data, species_col, lon_col, lat_col)
 
   # Get PCA raster and variance explained based on method
   if (pca_method == "calculate") {
@@ -219,7 +219,7 @@ calculate_climatic_coverage <- function(data,
   rarity_results <- NULL
   if (rarity_analysis && !is.null(env_space_ws) && n_sampled_cells > 0) {
     message("Performing rarity analysis...")
-    rarity_results <- perform_rarity_analysis_climatic(env_space_area, env_space_ws,
+    rarity_results <- perform_rarity_analysis(env_space_area, env_space_ws,
                                                        pca_raster, pca_scores,
                                                        well_surveyed_centroids)
   }

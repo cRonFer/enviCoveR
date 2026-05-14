@@ -93,8 +93,10 @@ create_env_space_plots_unified <- function(area_freq, occ_freq, ws_freq,
       plot.margin = ggplot2::margin(t = 10, b = 10, r = 20, l = 10, unit = "pt"),
       axis.title = ggplot2::element_blank(),
       axis.text = ggplot2::element_text(size = 10, face = "bold"),
-      ggside.axis.text.y.right = ggplot2::element_text(angle = 325, hjust = -0.15, vjust = -0.2),
-      ggside.axis.text.x.top = ggplot2::element_text(angle = -90, hjust = 0, vjust = 0),
+      ggside.axis.text.y.right = ggplot2::element_text(angle = 325,
+                                                       hjust = -0.15, vjust = -0.2),
+      ggside.axis.text.x.top = ggplot2::element_text(angle = -90,
+                                                     hjust = 0, vjust = 0),
       legend.position = "none"
     )
 
