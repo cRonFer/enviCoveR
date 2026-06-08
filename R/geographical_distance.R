@@ -33,7 +33,6 @@
 #' }
 #'
 #' @importFrom dplyr filter mutate case_when select bind_rows
-#' @importFrom magrittr %>%
 #' @importFrom sf st_transform st_centroid st_coordinates st_drop_geometry
 #' @importFrom ggplot2 ggsave
 #'
@@ -89,7 +88,7 @@ calc_geographical_distance <- function(estimators,
   grid_est <- merge(grid, estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
 
   # Calculate centroids and coordinates for all cells
-  grid_est <- grid_est %>%
+  grid_est <- grid_est |>
     dplyr::mutate(
       centroid = sf::st_centroid(geometry),
       lon = sf::st_coordinates(centroid)[, "X"],
@@ -98,11 +97,11 @@ calc_geographical_distance <- function(estimators,
 
   # Separate cells by well-surveyed status
   # Clean up well_surveyedC column
-  estNO_WS <- grid_est %>%
+  estNO_WS <- grid_est |>
     dplyr::mutate(well_surveyedC = dplyr::case_when(
       well_surveyedC == "" ~ NA_character_,
       TRUE ~ well_surveyedC
-    )) %>%
+    )) |>
     dplyr::filter(is.na(well_surveyedC))
 
   # Replace NA completeness values with 0
@@ -112,7 +111,7 @@ calc_geographical_distance <- function(estimators,
   }
 
   # Get well-surveyed cells
-  est_WS <- grid_est %>% dplyr::filter(well_surveyedC == "WS")
+  est_WS <- grid_est |> dplyr::filter(well_surveyedC == "WS")
 
   # Calculate distances if both sets have cells
   if (nrow(est_WS) > 0 && nrow(estNO_WS) > 0) {
@@ -144,12 +143,12 @@ calc_geographical_distance <- function(estimators,
 
     # Combine all cells for visualization
     est_all <- dplyr::bind_rows(
-      est_WS %>% dplyr::mutate(tipo = "WS"),
-      estNO_WS %>% dplyr::mutate(tipo = "NO_WS")
+      est_WS |> dplyr::mutate(tipo = "WS"),
+      estNO_WS |> dplyr::mutate(tipo = "NO_WS")
     )
 
     # Select relevant columns for output
-    estNO_WS_selected <- estNO_WS %>%
+    estNO_WS_selected <- estNO_WS |>
       dplyr::select(dplyr::all_of(c("cell_id", "complet_std", "complet_inv",
                                     "min_distance_km", "min_distance_norm",
                                     "weight_compl", "geometry")))
@@ -165,7 +164,7 @@ calc_geographical_distance <- function(estimators,
   } else if (nrow(estNO_WS) == 0) {
     message("All cells are well-surveyed. No distance analysis needed.")
     estNO_WS_selected <- NULL
-    est_all <- est_WS %>% dplyr::mutate(tipo = "WS")
+    est_all <- est_WS |> dplyr::mutate(tipo = "WS")
   }
 
   # Return results

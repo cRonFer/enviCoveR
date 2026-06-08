@@ -9,7 +9,7 @@
 #'
 #' @return Invisible character path of the final working directory
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @examples
 #' \dontrun{

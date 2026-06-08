@@ -44,6 +44,8 @@
 #' @importFrom sf st_as_sf st_join st_transform st_drop_geometry
 #' @importFrom ggplot2 ggsave
 #' @importFrom stats median quantile IQR
+#' @importFrom dplyr full_join mutate case_when select
+#' @importFrom stats median quantile IQR na.omit
 #'
 #' @export
 temporal_coverage <- function(data,
@@ -131,9 +133,9 @@ temporal_coverage <- function(data,
                                 by = cell_id]
 
   # Combine all temporal statistics
-  temporal_stats <- result_median %>%
-    # dplyr::full_join(result_q1, by = "cell_id") %>%
-    # dplyr::full_join(result_q3, by = "cell_id") %>%
+  temporal_stats <- result_median |>
+    # dplyr::full_join(result_q1, by = "cell_id") |>
+    # dplyr::full_join(result_q3, by = "cell_id") |>
     dplyr::full_join(result_iqr, by = "cell_id")
 
   # Merge with grid
@@ -158,7 +160,7 @@ temporal_coverage <- function(data,
 
   # Standardize temporal coverage (0-1 scale)
   # Values below yearMin become 0, above yearMax become 1, linear interpolation in between
-  # grid_temp <- grid_temp %>%
+  # grid_temp <- grid_temp |>
   #   dplyr::mutate(
   #     year_standardized = dplyr::case_when(
   #       year_median < yearMin ~ 0,
@@ -203,8 +205,6 @@ temporal_coverage <- function(data,
       cell_shape = cell_shape
     )
   )
-
-  assign("temporal_estimators", grid_temp, envir = .GlobalEnv)
 
   return(invisible(results))
 }

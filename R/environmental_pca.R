@@ -34,6 +34,8 @@
 #' @importFrom terra rast mask crop aggregate values
 #' @importFrom psych principal
 #' @importFrom sf st_bbox
+#' @importFrom stats na.omit runif sd
+#'
 calculate_multaxis_pca <- function(climwd,
                                    study_area,
                                    dir_e,

@@ -97,7 +97,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layer,
   }
 
   # Add centroids and coordinates to grid
-  grid <- grid %>%
+  grid <- grid |>
     dplyr::mutate(
       centroid = sf::st_centroid(geometry),
       lon = sf::st_coordinates(centroid)[, "X"],
@@ -110,8 +110,8 @@ calc_distance_to_infrastructure <- function(infrastructure_layer,
   grid$intersects_feature <- as.integer(lengths(intersections) > 0)
 
   # Separate cells by intersection status
-  non_intersecting <- grid %>% dplyr::filter(intersects_feature == 0)
-  intersecting <- grid %>% dplyr::filter(intersects_feature == 1)
+  non_intersecting <- grid |> dplyr::filter(intersects_feature == 0)
+  intersecting <- grid |> dplyr::filter(intersects_feature == 1)
 
   message(paste("Cells intersecting:", nrow(intersecting)))
   message(paste("Cells not intersecting:", nrow(non_intersecting)))
@@ -155,7 +155,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layer,
   # Select relevant columns for output
   result_cols <- c("cell_id", "intersects_feature", "min_distance_km", "min_distance_norm", "geometry")
   available_cols <- result_cols[result_cols %in% names(all_cells)]
-  final_results <- all_cells %>% dplyr::select(dplyr::all_of(available_cols))
+  final_results <- all_cells |> dplyr::select(dplyr::all_of(available_cols))
 
   # Save results
   saveRDS(final_results, paste0(layer_name, "_distances.rds"))
@@ -171,8 +171,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layer,
     output_dir = output_dir,
     layer_name = layer_name
   )
-
-  assign("est_Dist", final_results, envir = .GlobalEnv)
 
   return(invisible(results))
 }

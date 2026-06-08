@@ -32,6 +32,8 @@
 #'
 #' @importFrom dplyr full_join mutate select
 #' @importFrom sf st_drop_geometry
+#' @importFrom rlang sym
+#' @importFrom utils write.csv
 #'
 #' @export
 combine_infrastructure_layers <- function(infrastructure_list,
@@ -76,8 +78,8 @@ combine_infrastructure_layers <- function(infrastructure_list,
     }
 
     # Prepare data for merging
-    layer_subset <- layer %>%
-      dplyr::select(cell_id, !!sym(norm_col)) %>%
+    layer_subset <- layer |>
+      dplyr::select(cell_id, !!sym(norm_col)) |>
       sf::st_drop_geometry()
 
     names(layer_subset)[2] <- paste0(layer_name, "_dist_norm")
@@ -128,8 +130,6 @@ combine_infrastructure_layers <- function(infrastructure_list,
     accessibility_summary = combined_data[, c("cell_id", "accessibility_sum", "accessibility_mean")],
     output_dir = output_path
   )
-
-  assign("geogdistance_est_accesibility", final_results, envir = .GlobalEnv)
 
   return(invisible(results))
 }

@@ -30,6 +30,7 @@
 #' @importFrom terra rast values cellFromXY crop mask extract vect as.data.frame
 #' @importFrom ggplot2 ggplot aes geom_raster scale_fill_viridis_c coord_sf
 #' @importFrom ggplot2 theme_minimal labs ggsave element_text
+#'
 calculate_environmental_distance <- function(pca_raster,
                                              ws_pca_coordinates,
                                              well_surveyed_centroids,
@@ -104,9 +105,9 @@ calculate_environmental_distance <- function(pca_raster,
   # Combine with well-surveyed centroids
   if (!is.null(well_surveyed_centroids) && inherits(well_surveyed_centroids, "sf")) {
     if (nrow(ws_pca_df) == nrow(well_surveyed_centroids)) {
-      pca_ws <- well_surveyed_centroids %>%
-        dplyr::select(cell_id, geometry) %>%
-        dplyr::bind_cols(ws_pca_df %>% dplyr::select(PC1, PC2))
+      pca_ws <- well_surveyed_centroids |>
+        dplyr::select(cell_id, geometry) |>
+        dplyr::bind_cols(ws_pca_df |> dplyr::select(PC1, PC2))
     } else {
       warning("Number of WS centroids does not match number of PCA coordinates")
       pca_ws <- ws_pca_df
@@ -163,9 +164,6 @@ calculate_environmental_distance <- function(pca_raster,
       cell_shape = cell_shape
     )
   )
-
-  assign("envir_distances", distances, envir = .GlobalEnv)
-  assign("est_distances_env", grid_distances, envir = .GlobalEnv)
 
   return(invisible(results))
 }

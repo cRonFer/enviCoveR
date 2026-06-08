@@ -1,4 +1,4 @@
-Package: inveCoveR
+Package: enviCoveR
 Title: Integrated Framework for Assessing Biases and Gaps in Biodiversity Data
 Version: 0.1.0
 Authors@R: person("C.", "Ronquillo", role = c("aut", "cre"), 

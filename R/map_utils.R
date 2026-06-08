@@ -10,7 +10,7 @@
 #'
 #' @return A ggplot object
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @examples
 #' \dontrun{
@@ -74,7 +74,7 @@ map_std_variable <- function(study_area,
 #'
 #' @return A ggplot object
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c scale_alpha_continuous
 #' @importFrom ggplot2 theme_minimal labs theme element_rect element_text coord_sf
@@ -132,7 +132,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                                grid_var = estNO_WS,
                                var = weight_compl,
                                grid_WS = est_WS,
-                               title = "Priority Weight: Distance × (1-Completeness)")
+                               title = "Priority Weight: Distance x (1-Completeness)")
   ggplot2::ggsave("PriorityWeight_Map.png", map_plot, dpi = 500,
                   width = 6, height = 8)
 
@@ -170,7 +170,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                                    grid_WS = est_WS,
                                    var1 = complet_inv,
                                    var2 = weight_compl,
-                                   title = "Bivariate: Completeness (color) × Distance Weight (alpha)")
+                                   title = "Bivariate: Completeness (color) x Distance Weight (alpha)")
     ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
                     width = 6, height = 8)
   }
@@ -231,7 +231,7 @@ threshold_plot <- function(est, var, x, xtitle, y) {
 #'
 #' @return A ggplot object
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @examples
 #' \dontrun{
@@ -247,7 +247,8 @@ complt_plotMap <- function(study_area_pol, comp_shp, estWS, title) {
     ggplot2::geom_sf(data = comp_shp,
                      ggplot2::aes(fill = Completeness),
                      color = "transparent") +
-    ggplot2::geom_sf(data = estWS, fill = "transparent", color = "black", linewidth = 1) +
+    ggplot2::geom_sf(data = estWS, fill = "transparent", color = "black",
+                     linewidth = 1) +
     ggplot2::scale_fill_viridis_c(limits = c(0, 100),
                                   option = "plasma",
                                   name = "",
@@ -274,7 +275,7 @@ complt_plotMap <- function(study_area_pol, comp_shp, estWS, title) {
 #'
 #' @return A ggplot object
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @examples
 #' \dontrun{

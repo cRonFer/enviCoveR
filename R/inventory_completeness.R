@@ -51,7 +51,10 @@
 #' @importFrom KnowBR KnowBPolygon
 #' @importFrom utils read.csv
 #' @importFrom methods as
+#' @importFrom dplyr filter mutate case_when select bind_rows rename
+#' @importFrom stats na.omit
 #'
+
 #' @export
 inventory_completeness <- function(data,
                                    study_area_pol,
@@ -148,8 +151,8 @@ inventory_completeness <- function(data,
   est <- utils::read.csv("Estimators.CSV", header = TRUE, sep = ",")
 
   # Calculate standardized completeness (0-1 scale)
-  est <- est %>%
-    dplyr::mutate(complet_std = tidyr::replace_na(Completeness, 0) / 100) %>%
+  est <- est |>
+    dplyr::mutate(complet_std = tidyr::replace_na(Completeness, 0) / 100) |>
     dplyr::mutate(well_surveyedC = dplyr::case_when(
       Records >= Records_t &
         Ratio >= Ratio_t &
@@ -191,22 +194,22 @@ inventory_completeness <- function(data,
   comp_shp <- merge(grid, est, by.x = grid_id_column, by.y = "Area", all.x = TRUE)
 
   # Prepare standardized completeness map
-  compSTD_shp <- comp_shp %>%
-    sf::st_transform(crs) %>%
+  compSTD_shp <- comp_shp |>
+    sf::st_transform(crs) |>
     dplyr::mutate(complet_std = ifelse(is.na(complet_std), 0, complet_std))
 
   compSTD_shp <- sf::st_intersection(compSTD_shp, study_area_pol)
 
   # Filter cells with data
-  comp_shp <- comp_shp %>%
-    dplyr::filter(!is.na(Completeness)) %>%
+  comp_shp <- comp_shp |>
+    dplyr::filter(!is.na(Completeness)) |>
     sf::st_transform(crs)
 
   # Identify well-surveyed cells
-  estWS <- comp_shp %>%
-    dplyr::filter(Records >= Records_t) %>%
-    dplyr::filter(Ratio >= Ratio_t) %>%
-    dplyr::filter(Slope <= Slope_t) %>%
+  estWS <- comp_shp |>
+    dplyr::filter(Records >= Records_t) |>
+    dplyr::filter(Ratio >= Ratio_t) |>
+    dplyr::filter(Slope <= Slope_t) |>
     dplyr::filter(Completeness >= Completeness_t)
 
   message("There are ", nrow(estWS), " well surveyed cells out of ",
@@ -230,9 +233,9 @@ inventory_completeness <- function(data,
     WS_cent <- sf::st_centroid(estWS)
     saveRDS(WS_cent, "WS_centroids_sf.rds")
 
-    WS_cent_dt <- WS_cent %>%
+    WS_cent_dt <- WS_cent |>
       dplyr::mutate(lon = sf::st_coordinates(.)[,1],
-                    lat = sf::st_coordinates(.)[,2]) %>%
+                    lat = sf::st_coordinates(.)[,2]) |>
       dplyr::select(cell_id, lon, lat)
 
     # Remove geometry for CSV export

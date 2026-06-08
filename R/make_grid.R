@@ -10,7 +10,7 @@
 #'
 #' @return An sf object with grid cells including cell_id, cell_shape, area, and geometry
 #'
-#' @export
+#' @keywords internal @noRd
 #'
 #' @examples
 #' \dontrun{
