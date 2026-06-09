@@ -29,7 +29,8 @@ Imports:
     ggside,   
     grDevices,
     graphics,
-    purrr
+    purrr,
+    utils
 Suggests:
     knitr,
     rmarkdown,
@@ -40,4 +41,4 @@ Suggests:
     cowplot
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.0
+RoxygenNote: 7.3.2

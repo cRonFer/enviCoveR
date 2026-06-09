@@ -33,3 +33,5 @@ map_std_variable(study_area = study_area,
 }
 
 }
+\keyword{@noRd}
+\keyword{internal}

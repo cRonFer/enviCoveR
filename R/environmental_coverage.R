@@ -78,8 +78,6 @@ calculate_env_coverage <- function(data,
                                         pc1_var = NULL,
                                         pc2_var = NULL) {
 
-  # Check required packages
-  check_packages(c("terra", "sf", "dplyr", "ggplot2", "ggside", "gridExtra"))
 
   # Validate inputs
   if (!inherits(study_area, "sf")) {

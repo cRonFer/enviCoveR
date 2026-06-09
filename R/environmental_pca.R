@@ -45,8 +45,6 @@ calculate_multaxis_pca <- function(climwd,
                                    env_space_res = 0.2,
                                    crs = 4326) {
 
-  # Check required packages
-  check_packages(c("terra", "psych", "sf", "dplyr"))
 
   # Validate inputs
   if (!dir.exists(climwd)) {

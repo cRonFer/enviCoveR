@@ -32,3 +32,5 @@ A ggplot object
 \description{
 Generates a bivariate map combining two variables with alpha transparency.
 }
+\keyword{@noRd}
+\keyword{internal}

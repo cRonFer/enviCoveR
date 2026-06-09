@@ -29,3 +29,5 @@ complt_plotMap(study_area_pol = study_area,
                title = "Inventory Completeness")
 }
 }
+\keyword{@noRd}
+\keyword{internal}

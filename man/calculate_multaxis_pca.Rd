@@ -10,7 +10,7 @@ calculate_multaxis_pca(
   dir_e,
   root_wd = "~",
   aggr_factor = 1,
-  noaxis = 4,
+  noaxis = 2,
   env_space_res = 0.2,
   crs = 4326
 )

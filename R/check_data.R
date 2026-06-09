@@ -10,7 +10,7 @@
 #'
 #' @return Validated dataframe with standardized column order
 #'
-#' @keywords internal @noRd
+#' @export
 #'
 #' @examples
 #' \dontrun{

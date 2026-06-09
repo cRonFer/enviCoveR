@@ -1,9 +1,10 @@
-library(inveCoveR)
-occurrences <- read.csv("C:/Users/Joaquin Hortal/Desktop/NICED_SCENIC/jazmin/Mamiferos_Hgo_clean_26 05 27.csv")
+library(enviCoveR)
+library(sf)
+occurrences <- read.csv("Mamiferos_Hgo_clean_26 05 27.csv")
 occurrences <- occurrences[,c(6,15,14)]
 colnames(occurrences) <- c("Species", "Longitude", "Latitude")
 
-study_area <- read_sf("C:/Users/Joaquin Hortal/Desktop/NICED_SCENIC/jazmin/ANP_Hgo.shp")
+study_area <- read_sf("ANP_Hgo.shp")
 # 1. Inventory completeness
 completeness <- inventory_completeness(
   data = occurrences,

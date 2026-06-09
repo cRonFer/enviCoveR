@@ -64,8 +64,6 @@ temporal_coverage <- function(data,
                               lat_col = "Latitude",
                               year_col = "year") {
 
-  # Check required packages
-  check_packages(c("sf", "dplyr", "data.table", "ggplot2"))
 
   # Validate inputs
   if (is.null(grid) && (is.null(resolution) || is.null(cell_shape))) {

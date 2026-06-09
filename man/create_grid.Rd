@@ -43,3 +43,5 @@ grid <- create_grid(resolution = 0.4,
 }
 
 }
+\keyword{@noRd}
+\keyword{internal}

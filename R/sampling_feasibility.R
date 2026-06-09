@@ -52,9 +52,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layer,
                                             crs = 4326,
                                             normalize = TRUE) {
 
-  # Check required packages
-  check_packages(c("sf", "dplyr", "geosphere", "ggplot2"))
-
   # Validate inputs
   if (is.null(grid) && (is.null(resolution) || is.null(cell_shape))) {
     stop("If grid is not provided, you must specify resolution and cell_shape")

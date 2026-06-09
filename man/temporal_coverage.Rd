@@ -62,7 +62,7 @@ A list containing:
 }
 \description{
 This function assesses the temporal coverage of occurrence records by calculating
-median, quartiles, and IQR of collection years per grid cell, and standardizes
+median, and IQR of collection years per grid cell, and standardizes
 the temporal dimension for priority analyses.
 }
 \examples{

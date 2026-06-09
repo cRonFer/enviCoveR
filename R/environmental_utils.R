@@ -229,53 +229,21 @@ run_statistical_tests_env <- function(area_pca, ws_pca) {
 
     if (length(ws_values) == 0) next
 
-    # Kruskal-Wallis test
-    combined <- c(area_values, ws_values)
-    group <- factor(c(rep("area", length(area_values)),
-                      rep("ws", length(ws_values))))
-
-    kw_test <- stats::kruskal.test(combined ~ group)
-
     # Kolmogorov-Smirnov test
     ks_test <- stats::ks.test(area_values, ws_values)
 
     results[[paste0("Axis_", axis)]] <- list(
-      kruskal_wallis = list(
-        chi_squared = as.numeric(kw_test$statistic),
-        df = as.numeric(kw_test$parameter),
-        p_value = kw_test$p.value
-      ),
-      kolmogorov_smirnov = list(
+        kolmogorov_smirnov = list(
         statistic = ks_test$statistic,
         p_value = ks_test$p.value
       )
     )
 
-    # Save to CSV
-    save_kruskal_results(kw_test, paste0("Axis_", axis, "_kruskal_wallis.csv"))
   }
 
   return(results)
 }
 
-#' Save Kruskal-Wallis results to CSV
-#'
-#' @param test_result Kruskal-Wallis test result
-#' @param filename Output filename
-#' @keywords internal
-#' @noRd
-save_kruskal_results <- function(test_result, filename) {
-
-  results_df <- data.frame(
-    Chi_squared = as.numeric(test_result$statistic),
-    DF = as.numeric(test_result$parameter),
-    P_value = test_result$p.value,
-    Method = test_result$method
-  )
-
-  write.csv(results_df, filename, row.names = FALSE)
-  message(paste("Results saved to:", filename))
-}
 
 #' Plot variance explained by PCA
 #'

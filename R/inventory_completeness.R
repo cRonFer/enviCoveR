@@ -73,9 +73,6 @@ inventory_completeness <- function(data,
                                    lon_col = "Longitude",
                                    lat_col = "Latitude") {
 
-  # Check required packages
-  check_packages(c("KnowBR", "sf", "dplyr", "data.table", "ggplot2", "gridExtra"))
-
   # Validate inputs
   if (is.null(grid) && (is.null(resolution))) {
     stop("If grid is not provided, you must specify resolution")
@@ -136,6 +133,32 @@ inventory_completeness <- function(data,
 
   # Run KnowBR analysis
   message("Running KnowBR analysis...")
+  # Intentar cargar desde el paquete KnowBR al entorno global
+  if (!exists("adworld", where = .GlobalEnv)) {
+    # 1: data()
+    tryCatch({
+      utils::data("adworld", package = "KnowBR", envir = .GlobalEnv)
+      message("adworld loaded data()")
+    }, error = function(e) {
+      # 2: usar getFromNamespace
+      tryCatch({
+        assign("adworld", getFromNamespace("adworld", "KnowBR"), envir = .GlobalEnv)
+        message("adworld cargado vía getFromNamespace()")
+      }, error = function(e2) {
+        # Método 3: pedir al usuario que lo cargue
+        stop("No se pudo cargar 'adworld' del paquete KnowBR.\n",
+             "Por favor, ejecuta manualmente:\n",
+             "  library(KnowBR)\n",
+             "  data(adworld)\n",
+             "Luego vuelve a intentar la función.")
+      })
+    })
+  }
+
+  # Verificar que existe
+  if (!exists("adworld", where = .GlobalEnv)) {
+    stop("'adworld' no está disponible. Ejecuta: data(adworld, package = 'KnowBR')")
+  }
   KnowBR::KnowBPolygon(data = data,
                        shape = grid_spatial,
                        admAreas = FALSE,

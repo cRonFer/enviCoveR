@@ -46,8 +46,6 @@ calc_geographical_distance <- function(estimators,
                                        cell_shape = "hexagon",
                                        crs = 4326) {
 
-  # Check required packages
-  check_packages(c("sf", "dplyr", "geosphere", "ggplot2"))
 
   # Validate inputs
   if (is.null(grid) && (is.null(resolution) || is.null(cell_shape))) {

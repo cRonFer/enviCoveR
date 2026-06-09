@@ -29,3 +29,5 @@ complt_plotMapSTD(study_area_pol = study_area,
                   title = "Standardized Completeness")
 }
 }
+\keyword{@noRd}
+\keyword{internal}
