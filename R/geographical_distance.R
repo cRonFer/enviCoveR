@@ -152,6 +152,8 @@ calc_geographical_distance <- function(estimators,
                                     "weight_compl", "geometry")))
 
     # Create and save maps
+    estNO_WS <- sf::st_intersection(estNO_WS, study_area_pol_crs)
+    est_WS <- sf::st_intersection(est_WS, study_area_pol_crs)
     create_distance_maps(estNO_WS, est_WS, study_area_pol_crs)
 
     message(paste("Analysis complete. Processed", nrow(estNO_WS), "non-WS cells"))
@@ -183,71 +185,3 @@ calc_geographical_distance <- function(estimators,
   return(invisible(results_list))
 }
 
-
-#' Create distance-related maps
-#'
-#' Internal function to generate and save multiple maps for distance analysis.
-#'
-#' @param estNO_WS sf object with non-well-surveyed cells
-#' @param est_WS sf object with well-surveyed cells
-#' @param study_area_pol sf polygon of study area
-#' @keywords internal
-#' @noRd
-#'
-#' @importFrom ggplot2 ggsave
-create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
-
-  # Map 1: Priority weight (distance × inverse completeness)
-  if ("weight_compl" %in% names(estNO_WS)) {
-    map_plot <- map_std_variable(
-      study_area = study_area_pol,
-      grid_var = estNO_WS,
-      var = weight_compl,
-      grid_WS = est_WS,
-      title = "Priority Weight: Distance × (1 - Completeness)"
-    )
-    ggplot2::ggsave("PriorityWeight_Map.png", map_plot, dpi = 500,
-                    width = 6, height = 8)
-  }
-
-  # # Map 2: Geographic distance (km)
-  # if ("min_distance_km" %in% names(estNO_WS)) {
-  #   map_plot <- map_std_variable(
-  #     study_area = study_area_pol,
-  #     grid_var = estNO_WS,
-  #     var = min_distance_km,
-  #     grid_WS = est_WS,
-  #     title = "Geographic Distance to WS cells (km)"
-  #   )
-  #   ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
-  #                   width = 6, height = 8)
-  # }
-
-  # Map 3: Normalized distance (0-1)
-  if ("min_distance_norm" %in% names(estNO_WS)) {
-    map_plot <- map_std_variable(
-      study_area = study_area_pol,
-      grid_var = estNO_WS,
-      var = min_distance_norm,
-      grid_WS = est_WS,
-      title = "Standardized Geographic Distance (0-1)"
-    )
-    ggplot2::ggsave("MinGeogDistanceStd_Map.png", map_plot, dpi = 500,
-                    width = 6, height = 8)
-  }
-
-  # # Map 4: Inverse completeness (priority by completeness alone)
-  # if ("complet_inv" %in% names(estNO_WS)) {
-  #   map_plot <- map_std_variable(
-  #     study_area = study_area_pol,
-  #     grid_var = estNO_WS,
-  #     var = complet_inv,
-  #     grid_WS = est_WS,
-  #     title = "Priority by Completeness (1 - Std)"
-  #   )
-  #   ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
-  #                   width = 6, height = 8)
-  # }
-
-  message("All maps saved successfully")
-}

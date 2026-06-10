@@ -143,21 +143,21 @@ inventory_completeness <- function(data,
       # 2: usar getFromNamespace
       tryCatch({
         assign("adworld", getFromNamespace("adworld", "KnowBR"), envir = .GlobalEnv)
-        message("adworld cargado vía getFromNamespace()")
+        message("adworld loaded from getFromNamespace()")
       }, error = function(e2) {
         # Método 3: pedir al usuario que lo cargue
-        stop("No se pudo cargar 'adworld' del paquete KnowBR.\n",
-             "Por favor, ejecuta manualmente:\n",
+        stop("Cannot load 'adworld' from KnowBR.\n",
+             "Please execute:\n",
              "  library(KnowBR)\n",
              "  data(adworld)\n",
-             "Luego vuelve a intentar la función.")
+             "Try again")
       })
     })
   }
 
   # Verificar que existe
   if (!exists("adworld", where = .GlobalEnv)) {
-    stop("'adworld' no está disponible. Ejecuta: data(adworld, package = 'KnowBR')")
+    stop("'adworld' not available. Execute: data(adworld, package = 'KnowBR')")
   }
   KnowBR::KnowBPolygon(data = data,
                        shape = grid_spatial,
@@ -243,26 +243,25 @@ inventory_completeness <- function(data,
                            comp_shp = comp_shp,
                            estWS = estWS,
                            title = dir_e)
-  ggplot2::ggsave("wellSurveyCells_Map.png", WS_map, dpi = 500, width = 6, height = 8)
+  ggplot2::ggsave("wellSurveyCells_Map.png", WS_map, dpi = 500, width = 8, height = 8)
 
   std_map <- complt_plotMapSTD(study_area_pol = study_area_pol,
                                compSTD_shp = compSTD_shp,
                                estWS = estWS,
                                title = dir_e)
-  ggplot2::ggsave("invComplSTD_Map.png", std_map, dpi = 500, width = 6, height = 8)
+  ggplot2::ggsave("invComplSTD_Map.png", std_map, dpi = 500, width = 8, height = 8)
 
   # Extract centroids of well-surveyed cells
   if (nrow(estWS) > 0) {
     WS_cent <- sf::st_centroid(estWS)
     saveRDS(WS_cent, "WS_centroids_sf.rds")
+    coords <- sf::st_coordinates(WS_cent)
+    WS_cent_dt <- data.frame(
+      cell_id = estWS$cell_id,
+      lon = coords[, 1],
+      lat = coords[, 2]
+    )
 
-    WS_cent_dt <- WS_cent |>
-      dplyr::mutate(lon = sf::st_coordinates(.)[,1],
-                    lat = sf::st_coordinates(.)[,2]) |>
-      dplyr::select(cell_id, lon, lat)
-
-    # Remove geometry for CSV export
-    WS_cent_dt <- sf::st_drop_geometry(WS_cent_dt)
     data.table::fwrite(WS_cent_dt, "WS_centroids.csv", sep = ";")
   } else {
     message("No well-surveyed cells found. Consider adjusting thresholds.")

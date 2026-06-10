@@ -60,23 +60,23 @@
 #' @importFrom terra extract cells values rast mask crop aggregate
 #' @importFrom stats ks.test kruskal.test density runif
 calculate_env_coverage <- function(data,
-                                        study_area,
-                                        dir_e,
-                                        root_wd = "~",
-                                        well_surveyed_centroids = NULL,
-                                        env_space_res = 0.2,
-                                        rarity_analysis = TRUE,
-                                        replications = 1000,
-                                        species_col = "Species",
-                                        lon_col = "Longitude",
-                                        lat_col = "Latitude",
-                                        pca_method = "calculate",
-                                        climwd = NULL,
-                                        aggr_factor = 1,
-                                        noaxis = 2,
-                                        user_pca = NULL,
-                                        pc1_var = NULL,
-                                        pc2_var = NULL) {
+                                  study_area,
+                                  dir_e,
+                                  root_wd = "~",
+                                  well_surveyed_centroids = NULL,
+                                  env_space_res = 0.2,
+                                  rarity_analysis = TRUE,
+                                  replications = 1000,
+                                  species_col = "Species",
+                                  lon_col = "Longitude",
+                                  lat_col = "Latitude",
+                                  pca_method = "calculate",
+                                  climwd = NULL,
+                                  aggr_factor = 1,
+                                  noaxis = 2,
+                                  user_pca = NULL,
+                                  pc1_var = NULL,
+                                  pc2_var = NULL) {
 
 
   # Validate inputs
@@ -90,7 +90,11 @@ calculate_env_coverage <- function(data,
   on.exit(setwd(root_wd))
 
   # Prepare occurrence data
-  data <- prepare_species_data(data, species_col, lon_col, lat_col)
+  data <- prepare_species_data(data = data,
+                               auto_fix = TRUE,
+                               species_col = species_col,
+                               lon_col = lon_col,
+                               lat_col = lat_col)
 
   # Get PCA raster and variance explained based on method
   if (pca_method == "calculate") {
@@ -181,7 +185,7 @@ calculate_env_coverage <- function(data,
   # Null model test
   if (!is.null(env_space_ws)) {
     message(paste("Running null model with", replications, "replications..."))
-    null_d_values <- run_null_model_climatic(env_space, env_space_area,
+    null_d_values <- run_null_model(env_space, env_space_area,
                                              nrow(data), replications)
     p_value <- (sum(schoener_d > null_d_values, na.rm = TRUE) + 1) / (replications + 1)
     message(paste("P-value =", round(p_value, 4)))

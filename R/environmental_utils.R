@@ -52,10 +52,26 @@ calculate_pca_from_rasters <- function(climwd, study_area, aggr_factor, noaxis) 
 
   # Create PCA raster
   pca_raster <- clim_raster[[1:noaxis]]
-  pca_scores <- matrix(NA, nrow = nrow(env_values), ncol = noaxis)
-  pca_scores[complete_cases, ] <- pca_result$scores[, 1:noaxis]
-  terra::values(pca_raster) <- pca_scores
+  pca_scores_matrix <- matrix(NA, nrow = nrow(env_values), ncol = noaxis)
+  pca_scores_matrix[complete_cases, ] <- pca_result$scores[, 1:noaxis]
+  terra::values(pca_raster) <- pca_scores_matrix
   names(pca_raster) <- paste0("PC", 1:noaxis)
+
+  # Extract PCA scores as data frame with coordinates
+  pca_scores <- na.omit(terra::values(pca_raster[[1:2]]))
+
+  # Convert to data frame with proper column names
+  if (is.matrix(pca_scores)) {
+    pca_scores <- as.data.frame(pca_scores)
+  }
+  names(pca_scores)[1:2] <- c("PC1", "PC2")
+
+  # Add cell coordinates
+  valid_cells <- which(complete_cases)
+  xy <- terra::xyFromCell(pca_raster, valid_cells[1:nrow(pca_scores)])
+  pca_scores$x <- xy[, 1]
+  pca_scores$y <- xy[, 2]
+
 
   # Variance explained
   var_explained <- pca_result$Vaccounted["Proportion Var", 1:noaxis]
@@ -64,8 +80,6 @@ calculate_pca_from_rasters <- function(climwd, study_area, aggr_factor, noaxis) 
   saveRDS(pca_result, "pca_calculation_results.rds")
   terra::writeRaster(pca_raster, "pca_rasters.tif", overwrite = TRUE)
 
-  # Plot variance explained
-  plot_variance_explained_climatic(var_explained)
 
   return(list(
     pca_raster = pca_raster,
@@ -95,6 +109,7 @@ create_env_space_grid <- function(pca_raster, resolution) {
                            ymin = ymin, ymax = ymax,
                            res = resolution)
   terra::values(env_space) <- 0
+  names(env_space) <- "env_space"
 
   return(env_space)
 }
@@ -112,13 +127,29 @@ calculate_env_space_frequency <- function(env_space, pca_values) {
     return(env_space)
   }
 
-  # Extract cell numbers for each point
-  cells <- terra::extract(env_space, pca_values, cells = TRUE)[, "cell"]
+  # Convertir a matriz si es data frame
+  if (is.data.frame(pca_values)) {
+    pca_values <- as.matrix(pca_values)
+  }
+
+  # Asegurar que tenemos al menos 2 columnas
+  if (ncol(pca_values) < 2) {
+    stop("pca_values must have at least 2 columns")
+  }
+
+  # Tomar las primeras 2 columnas como coordenadas
+  coords <- pca_values[, 1:2]
+
+  # Usar cellFromXY directamente
+  cells <- terra::cellFromXY(env_space, coords)
   cells <- cells[!is.na(cells)]
 
   if (length(cells) == 0) {
+    warning("No cells found for PCA values")
     return(env_space)
   }
+
+
 
   # Count frequencies
   freq_table <- table(cells)
@@ -191,11 +222,11 @@ run_null_model <- function(env_space, area_freq, n_samples, replications) {
     null_freq <- env_space
     freq_table <- table(sampled_cells)
     terra::values(null_freq)[as.numeric(names(freq_table))] <- as.numeric(freq_table)
-    null_freq[is.na(null_freq)] <- 0
+    null_vals <- terra::values(null_freq)
+    null_vals[is.na(null_vals)] <- 0
 
     # Normalize and calculate D
-    null_probs <- terra::values(null_freq)
-    null_probs <- null_probs / sum(null_probs, na.rm = TRUE)
+    null_probs <- null_vals / sum(null_vals, na.rm = TRUE)
 
     null_d_values[i] <- calculate_schoeners_d(area_probs, null_probs[available_cells])
   }
@@ -217,6 +248,8 @@ run_statistical_tests_env <- function(area_pca, ws_pca) {
   if (is.null(ws_pca) || nrow(ws_pca) == 0) {
     return(list(error = "No well-surveyed cells available"))
   }
+  if (is.data.frame(area_pca)) area_pca <- as.matrix(area_pca[, c("PC1", "PC2")])
+  if (is.data.frame(ws_pca)) ws_pca <- as.matrix(ws_pca[, c("PC1", "PC2")])
 
   for (axis in seq_len(ncol(area_pca))) {
     # Prepare data
@@ -227,7 +260,7 @@ run_statistical_tests_env <- function(area_pca, ws_pca) {
     area_values <- area_values[!is.na(area_values)]
     ws_values <- ws_values[!is.na(ws_values)]
 
-    if (length(ws_values) == 0) next
+    if (length(ws_values) == 0 || length(area_values) == 0) next
 
     # Kolmogorov-Smirnov test
     ks_test <- stats::ks.test(area_values, ws_values)
@@ -243,30 +276,4 @@ run_statistical_tests_env <- function(area_pca, ws_pca) {
 
   return(results)
 }
-
-
-#' Plot variance explained by PCA
-#'
-#' @param var_explained Vector of variance explained
-#' @keywords internal
-#' @noRd
-plot_variance_explained_climatic <- function(var_explained) {
-
-  df <- data.frame(
-    Component = paste0("PC", seq_along(var_explained)),
-    Variance = var_explained * 100
-  )
-
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = Component, y = Variance)) +
-    ggplot2::geom_bar(stat = "identity", fill = "steelblue") +
-    ggplot2::geom_text(ggplot2::aes(label = paste0(round(Variance, 1), "%")),
-                       vjust = -0.5, size = 4) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = "Variance Explained by PCA Components",
-                  y = "Variance (%)", x = "Principal Component") +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"))
-
-  ggplot2::ggsave("variance_explained.png", p, width = 6, height = 5, dpi = 300)
-}
-
 

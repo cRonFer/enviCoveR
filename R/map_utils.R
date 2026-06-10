@@ -48,14 +48,11 @@ map_std_variable <- function(study_area,
                       ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
 
   # Add WS cells outline if provided
-  if (!is.null(grid_WS) && nrow(grid_WS) > 0 && "WS" %in% names(grid_WS)) {
-    ws_subset <- grid_WS[!is.na(grid_WS$WS), ]
-    if (nrow(ws_subset) > 0) {
-      p <- p + ggplot2::geom_sf(data = ws_subset,
-                                color = "black",
-                                fill = "transparent",
-                                linewidth = 1)
-    }
+  if (!is.null(grid_WS) && nrow(grid_WS) > 0) {
+    p <- p + ggplot2::geom_sf(data = grid_WS,
+                              color = "black",
+                              fill = "transparent",
+                              linewidth = 1)
   }
 
   return(p)
@@ -137,43 +134,43 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                   width = 6, height = 8)
 
   # Map of geographic distance (km)
-  map_plot <- map_std_variable(study_area = study_area_pol,
-                               grid_var = estNO_WS,
-                               var = min_distance_km,
-                               grid_WS = est_WS,
-                               title = "Geographic Distance to WS cells (km)")
-  ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
-                  width = 6, height = 8)
+  # map_plot <- map_std_variable(study_area = study_area_pol,
+  #                              grid_var = estNO_WS,
+  #                              var = min_distance_km,
+  #                              grid_WS = est_WS,
+  #                              title = "Geographic Distance to WS cells (km)")
+  # ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
+  #                 width = 6, height = 8)
 
   # Map of normalized distance
   map_plot <- map_std_variable(study_area = study_area_pol,
                                grid_var = estNO_WS,
                                var = min_distance_norm,
                                grid_WS = est_WS,
-                               title = "Std. Geographic Distance (0-1)")
+                               title = "Std. Geographic Distance")
   ggplot2::ggsave("MinGeogDistanceStd_Map.png", map_plot, dpi = 500,
                   width = 6, height = 8)
 
   # Map of inverse completeness
-  map_plot <- map_std_variable(study_area = study_area_pol,
-                               grid_var = estNO_WS,
-                               var = complet_inv,
-                               grid_WS = est_WS,
-                               title = "Priority by Completeness (1-Std)")
-  ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
-                  width = 6, height = 8)
+  # map_plot <- map_std_variable(study_area = study_area_pol,
+  #                              grid_var = estNO_WS,
+  #                              var = complet_inv,
+  #                              grid_WS = est_WS,
+  #                              title = "Priority by Completeness (1-Std)")
+  # ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
+  #                 width = 6, height = 8)
 
   # Bivariate map (optional)
-  if ("weight_compl" %in% names(estNO_WS) && "complet_inv" %in% names(estNO_WS)) {
-    bivariate_map <- map_bivariate(grid_var = estNO_WS,
-                                   study_area = study_area_pol,
-                                   grid_WS = est_WS,
-                                   var1 = complet_inv,
-                                   var2 = weight_compl,
-                                   title = "Bivariate: Completeness (color) x Distance Weight (alpha)")
-    ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
-                    width = 6, height = 8)
-  }
+  # if ("weight_compl" %in% names(estNO_WS) && "complet_inv" %in% names(estNO_WS)) {
+  #   bivariate_map <- map_bivariate(grid_var = estNO_WS,
+  #                                  study_area = study_area_pol,
+  #                                  grid_WS = est_WS,
+  #                                  var1 = complet_inv,
+  #                                  var2 = weight_compl,
+  #                                  title = "Bivariate: Completeness (color) x Distance Weight (alpha)")
+  #   ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
+  #                   width = 6, height = 8)
+  # }
 }
 
 #' Plot completeness thresholds

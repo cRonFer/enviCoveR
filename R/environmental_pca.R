@@ -129,8 +129,6 @@ calculate_multaxis_pca <- function(climwd,
   saveRDS(pca_result, "pca_results.rds")
   terra::writeRaster(pca_raster, "pca_rasters.tif", overwrite = TRUE)
 
-  # Plot variance explained
-  plot_variance_explained(var_explained)
 
   message(paste("PCA analysis complete! Results saved to:", output_dir))
 
