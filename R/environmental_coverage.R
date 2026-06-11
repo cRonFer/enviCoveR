@@ -59,6 +59,7 @@
 #'
 #' @importFrom terra extract cells values rast mask crop aggregate
 #' @importFrom stats ks.test kruskal.test density runif
+#' @importFrom terra nlyr
 calculate_env_coverage <- function(data,
                                   study_area,
                                   dir_e,
@@ -119,7 +120,7 @@ calculate_env_coverage <- function(data,
     pca_raster <- user_pca
 
     # Ensure correct naming
-    if (nlyr(pca_raster) >= 2) {
+    if (terra::nlyr(pca_raster) >= 2) {
       names(pca_raster)[1:2] <- c("PC1", "PC2")
     }
 
@@ -143,14 +144,26 @@ calculate_env_coverage <- function(data,
 
   # Calculate environmental space frequencies
   message("Calculating environmental space frequencies...")
-  env_space_area <- calculate_env_space_frequency(env_space, pca_scores)
-
+  env_space_area <- calculate_env_space_frequency(env_space,
+                                                  pca_scores)
   # Extract PCA values for occurrence records
   data_coords <- as.matrix(data[, c("Longitude", "Latitude")])
-  occurrence_cells <- terra::cells(pca_raster[[1]], data_coords)[, "cell"]
+  occurrence_cells <- terra::cellFromXY(pca_raster[[1]], data_coords)
   occurrence_cells <- occurrence_cells[!is.na(occurrence_cells)]
-  occurrence_pca <- pca_scores[occurrence_cells, ]
-  env_space_occurrences <- calculate_env_space_frequency(env_space, occurrence_pca)
+
+  if (length(occurrence_cells) > 0) {
+    occurrence_pca <- pca_values[occurrence_cells, ]
+    occurrence_pca <- na.omit(occurrence_pca)
+    if (nrow(occurrence_pca) > 0) {
+      env_space_occurrences <- calculate_env_space_frequency(env_space,
+                                                             occurrence_pca)
+    } else {
+      env_space_occurrences <- env_space
+    }
+  } else {
+    warning("No occurrence cells found within PCA raster extent")
+    env_space_occurrences <- env_space
+  }
 
   # Calculate for well-surveyed cells if provided
   env_space_ws <- NULL
@@ -159,12 +172,16 @@ calculate_env_coverage <- function(data,
   if (!is.null(well_surveyed_centroids) && inherits(well_surveyed_centroids, "sf")) {
     message("Processing well-surveyed cells...")
     ws_coords <- sf::st_coordinates(well_surveyed_centroids)
-    ws_cells <- terra::cells(pca_raster[[1]], ws_coords)[, "cell"]
+    ws_cells <- terra::cellFromXY(pca_raster[[1]], ws_coords)
     ws_cells <- ws_cells[!is.na(ws_cells)]
 
     if (length(ws_cells) > 0) {
-      ws_pca_values <- pca_scores[ws_cells, ]
-      env_space_ws <- calculate_env_space_frequency(env_space, ws_pca_values)
+      ws_pca_values <- pca_values[ws_cells, ]
+      ws_pca_values <- na.omit(ws_pca_values)
+      if (nrow(ws_pca_values) > 0) {
+        env_space_ws <- calculate_env_space_frequency(env_space,
+                                                      ws_pca_values)
+      }
     } else {
       warning("No well-surveyed cells fall within the PCA raster extent")
     }
@@ -172,15 +189,26 @@ calculate_env_coverage <- function(data,
 
   # Calculate Schoener's D
   message("Calculating Schoener's D overlap statistic...")
-  area_probs <- env_space_area / sum(env_space_area, na.rm = TRUE)
-  ws_probs <- if (!is.null(env_space_ws)) {
-    env_space_ws / sum(env_space_ws, na.rm = TRUE)
+  if (is.null(env_space_area) || all(is.na(terra::values(env_space_area)))) {
+    warning("env_space_area is empty or all NA. Cannot calculate Schoener's D.")
+    schoener_d <- NA
   } else {
-    rep(NA, length(area_probs))
-  }
+    area_vals <- terra::values(env_space_area)
+    area_vals[is.na(area_vals)] <- 0
+    area_probs <- area_vals / sum(area_vals, na.rm = TRUE)
 
-  schoener_d <- calculate_schoeners_d(area_probs, ws_probs)
-  message(paste("Schoener's D =", round(schoener_d * 100, 2), "%"))
+    if (!is.null(env_space_ws) && !all(is.na(terra::values(env_space_ws)))) {
+      ws_vals <- terra::values(env_space_ws)
+      ws_vals[is.na(ws_vals)] <- 0
+      ws_probs <- ws_vals / sum(ws_vals, na.rm = TRUE)
+    } else {
+      warning("env_space_ws is empty or all NA. Using uniform probabilities.")
+      ws_probs <- rep(1/length(area_probs), length(area_probs))
+    }
+
+    schoener_d <- calculate_schoeners_d(area_probs, ws_probs)
+    message(paste("Schoener's D =", round(schoener_d * 100, 2), "%"))
+  }
 
   # Null model test
   if (!is.null(env_space_ws)) {
@@ -200,15 +228,60 @@ calculate_env_coverage <- function(data,
   if (!is.null(ws_pca_values) && nrow(ws_pca_values) > 0) {
     test_results <- run_statistical_tests_env(pca_scores, ws_pca_values)
   }
+  # Save statistical test results to text file
+  if (!is.null(test_results) && !identical(test_results,
+                                           list(error = "No well-surveyed cells available"))) {
 
-  # Calculate coverage percentage
+    sink("statistical_tests_results.txt")
+
+    cat("========================================\n")
+    cat("ENVIRONMENTAL SPACE STATISTICAL TESTS\n")
+    cat("========================================\n")
+    cat("========================================\n\n")
+
+    for (axis_name in names(test_results)) {
+      cat("----------------------------------------\n")
+      cat(paste("TEST FOR:", axis_name, "\n"))
+      cat("----------------------------------------\n")
+
+      axis_result <- test_results[[axis_name]]
+
+      if ("kolmogorov_smirnov" %in% names(axis_result)) {
+        ks <- axis_result$kolmogorov_smirnov
+        cat("\nKolmogorov-Smirnov Test:\n")
+        cat(paste("  D statistic:", ks$statistic, "\n"))
+        cat(paste("  P-value:", ks$p_value, "\n"))
+
+      }
+
+      cat("\n")
+    }
+
+    cat("========================================\n")
+    cat("END OF STATISTICAL TESTS\n")
+    cat("========================================\n")
+
+    sink()
+
+    message("Statistical test results saved to: statistical_tests_results.txt")
+  } else {
+    message("No statistical test results to save")
+  }
+
+
+  # Calculate coverage percentage!!!!!
   n_env_cells <- sum(!is.na(env_space_area))
   n_sampled_cells <- if (!is.null(env_space_ws)) {
     sum(!is.na(env_space_ws))
   } else {
     0
   }
-  coverage_pct <- if (n_env_cells > 0) (n_sampled_cells / n_env_cells) * 100 else 0
+
+  if (!is.numeric(n_env_cells) || is.na(n_env_cells)) {
+        n_env_cells <- 0
+    }
+  coverage_pct <- if (n_env_cells > 0) (n_sampled_cells /
+                                          n_env_cells) * 100 else 0
   message(paste("Environmental space coverage:", round(coverage_pct, 2), "%"))
 
   # Create environmental space plots

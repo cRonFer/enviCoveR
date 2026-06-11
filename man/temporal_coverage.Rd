@@ -10,9 +10,9 @@ temporal_coverage(
   dir_e,
   root_wd = "~",
   grid = NULL,
-  ws_centroids = NULL,
   resolution = NULL,
   cell_shape = "hexagon",
+  estimators = NULL,
   yearMin = 1900,
   yearMax = 2030,
   crs = 4326,
@@ -34,8 +34,6 @@ species, longitude, latitude, and year of collection.}
 
 \item{grid}{Optional sf object with pre-defined grid. If NULL, grid is created}
 
-\item{ws_centroids}{Optional sf object with well-surveyed cell centroids}
-
 \item{resolution}{Numeric. Grid cell resolution in decimal degrees (required if grid is NULL)}
 
 \item{cell_shape}{Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")}
@@ -53,10 +51,13 @@ species, longitude, latitude, and year of collection.}
 \item{lat_col}{Character. Name of latitude column (default: "Latitude")}
 
 \item{year_col}{Character. Name of year column (default: "year")}
+
+\item{completeness_estimators}{Optional data frame with completeness estimators to create bivariate maps with ignorance score}
 }
 \value{
 A list containing:
 \item{temporal_estimators}{sf object with temporal statistics per cell}
+\item{well_surveyed_cells}{sf object with WS cells}
 \item{standardized_coverage}{sf object with standardized temporal coverage}
 \item{output_dir}{Path to output directory}
 }

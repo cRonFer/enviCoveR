@@ -90,7 +90,7 @@ map_bivariate <- function(grid_var,
     ggplot2::scale_fill_viridis_c(option = "plasma",
                                   name = "",
                                   direction = -1) +
-    ggplot2::scale_alpha_continuous(name = "", range = c(0.2, 0.8)) +
+    # ggplot2::scale_alpha_continuous(name = "", range = c(0.2, 0.8)) +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = title) +
     ggplot2::theme(
@@ -122,6 +122,131 @@ map_bivariate <- function(grid_var,
 #' @noRd
 #'
 #' @importFrom ggplot2 ggsave
+#'
+#'
+#' #' Create bivariate map with 3x3 classes
+#'
+#' Generates a bivariate map combining two variables using the biscale package.
+#' The map shows 3x3 classes where darker colors indicate higher values
+#' for both variables.
+#'
+#' @param grid_var sf object with variables to plot
+#' @param study_area sf polygon of the study area
+#' @param x_var Variable name for x-axis (e.g., complet_inv)
+#' @param y_var Variable name for y-axis (e.g., min_distance_norm)
+#' @param grid_WS sf object with well-surveyed cells (optional)
+#' @param title Character. Plot title
+#' @param xlab Character. Label for x-axis (default: "Inverse Completeness")
+#' @param ylab Character. Label for y-axis (default: "Standardized Distance")
+#' @param palette Character. Color palette for bivariate map (default: "DkViolet")
+#'                 Options: "DkViolet", "GrPink", "Mint", "PurpleGr", "BlueYl"
+#'
+#' @return A list containing:
+#'   \item{map}{ggplot object with bivariate map}
+#'   \item{legend}{ggplot object with legend}
+#' @keywords internal
+#' @noRd
+#'
+#' @importFrom ggplot2 ggplot geom_sf aes theme_minimal labs theme
+#' @importFrom ggplot2 element_rect element_text coord_sf ggsave
+#' @importFrom dplyr mutate select
+#' @importFrom rlang sym
+map_bivariate_3x3 <- function(grid_var,
+                              study_area,
+                              x_var,
+                              y_var,
+                              grid_WS = NULL,
+                              title = NULL,
+                              xlab = "Ignorance score",
+                              ylab = "Stand. Geog. Distance",
+                              palette = "DkViolet") {
+
+
+  # Create a copy with simplified names for biscale
+  plot_data <- grid_var
+  plot_data$x_var <- plot_data[[deparse(substitute(x_var))]]
+  plot_data$y_var <- plot_data[[deparse(substitute(y_var))]]
+
+  # Remove NA values
+  plot_data <- plot_data[!is.na(plot_data$x_var) & !is.na(plot_data$y_var), ]
+
+  if (length(unique(plot_data$x_var)) < 10) {
+    set.seed(123)
+    plot_data$x_var <- plot_data$x_var + runif(nrow(plot_data), 0, 1e-6)
+  }
+  if (length(unique(plot_data$y_var)) < 10) {
+    set.seed(456)
+    plot_data$y_var <- plot_data$y_var + runif(nrow(plot_data), 0, 1e-6)
+  }
+
+  # Create 3x3 classes
+  bi_class_data <- NULL
+
+  # Try quantile method first
+  bi_class_data <- tryCatch({
+    biscale::bi_class(
+      plot_data,
+      x = x_var,
+      y = y_var,
+      style = "quantile",
+      dim = 3
+    )
+  }, error = function(e) {
+    message("Quantile method failed, using 'equal' style instead")
+    biscale::bi_class(
+      plot_data,
+      x = x_var,
+      y = y_var,
+      style = "equal",
+      dim = 3
+    )
+  })
+
+  # Check if bi_class_data was created
+  if (is.null(bi_class_data) || nrow(bi_class_data) == 0) {
+    stop("Failed to create bivariate classes")
+  }
+
+  # Create bivariate map
+  bivariate_map <- ggplot2::ggplot() +
+    ggplot2::geom_sf(data = study_area, fill = "lightgrey",
+                     color = "darkgrey",
+                     linewidth = 0.3) +
+    ggplot2::geom_sf(data = bi_class_data,
+                     ggplot2::aes(fill = bi_class),
+                     color = NA, size = 0) +
+    biscale::bi_scale_fill(pal = palette, dim = 3) +
+    ggplot2::theme_minimal() +
+    ggplot2::labs(title = title) +
+    ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = "white",
+                                              color = "transparent"),
+      plot.title = ggplot2::element_text(size = 14, face = "bold", hjust = 0.5),
+      legend.position = "none"
+    ) +
+    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
+                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
+
+  # Add WS cells outline if provided
+  if (!is.null(grid_WS) && nrow(grid_WS) > 0) {
+    bivariate_map <- bivariate_map +
+      ggplot2::geom_sf(data = grid_WS,
+                       color = "black",
+                       fill = "transparent",
+                       linewidth = 0.5)
+  }
+
+  # Create legend
+  legend <- biscale::bi_legend(pal = palette,
+                               dim = 3,
+                               xlab = xlab,
+                               ylab = ylab,
+                               size = 10)
+
+  return(list(map = bivariate_map, legend = legend))
+}
+
+
 create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
 
   # Map of priority weight (Distance × Inverse completeness)
@@ -131,7 +256,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                                grid_WS = est_WS,
                                title = "Priority Weight: Distance x (1-Completeness)")
   ggplot2::ggsave("PriorityWeight_Map.png", map_plot, dpi = 500,
-                  width = 6, height = 8)
+                  width = 8, height = 8)
 
   # Map of geographic distance (km)
   # map_plot <- map_std_variable(study_area = study_area_pol,
@@ -149,7 +274,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
                                grid_WS = est_WS,
                                title = "Std. Geographic Distance")
   ggplot2::ggsave("MinGeogDistanceStd_Map.png", map_plot, dpi = 500,
-                  width = 6, height = 8)
+                  width = 8, height = 8)
 
   # Map of inverse completeness
   # map_plot <- map_std_variable(study_area = study_area_pol,
@@ -161,18 +286,41 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
   #                 width = 6, height = 8)
 
   # Bivariate map (optional)
-  # if ("weight_compl" %in% names(estNO_WS) && "complet_inv" %in% names(estNO_WS)) {
-  #   bivariate_map <- map_bivariate(grid_var = estNO_WS,
-  #                                  study_area = study_area_pol,
-  #                                  grid_WS = est_WS,
-  #                                  var1 = complet_inv,
-  #                                  var2 = weight_compl,
-  #                                  title = "Bivariate: Completeness (color) x Distance Weight (alpha)")
-  #   ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
-  #                   width = 6, height = 8)
+  #   if ("weight_compl" %in% names(estNO_WS) && "complet_inv" %in% names(estNO_WS)) {
+  #     bivariate_map <- map_bivariate(grid_var = estNO_WS,
+  #                                    study_area = study_area_pol,
+  #                                    grid_WS = est_WS,
+  #                                    var1 = complet_inv,
+  #                                    var2 = weight_compl,
+  #                                    title = "")
+  #     ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
+  #                     width = 6, height = 8)
+  #   }
   # }
-}
+  if ("complet_inv" %in% names(estNO_WS) && "min_distance_norm" %in% names(estNO_WS)) {
 
+    # Create bivariate map with 3x3 classes
+    biv_result <- map_bivariate_3x3(
+      grid_var = estNO_WS,
+      study_area = study_area_pol,
+      x_var = complet_inv,
+      y_var = min_distance_norm,
+      grid_WS = est_WS,
+      title = "Bivariate Map: Completeness Gap vs Accessibility Gap",
+      xlab = "ignorance score",
+      ylab = "remoteness",
+      palette = "DkViolet"
+    )
+
+    # Save bivariate map
+    ggplot2::ggsave("Bivariate_Map_3x3.png", biv_result$map, dpi = 600,
+                    width = 8, height = 8)
+
+    # Save legend separately
+    ggplot2::ggsave("Bivariate_Legend.png", biv_result$legend, dpi = 600,
+                    width = 4, height = 4)
+  }
+}
 #' Plot completeness thresholds
 #'
 #' Creates a scatter plot with threshold lines for inventory completeness analysis.

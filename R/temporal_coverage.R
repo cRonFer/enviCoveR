@@ -10,9 +10,9 @@
 #' @param dir_e Character. Name of the output directory for this analysis
 #' @param root_wd Character. Root working directory path (default: "~")
 #' @param grid Optional sf object with pre-defined grid. If NULL, grid is created
-#' @param ws_centroids Optional sf object with well-surveyed cell centroids
 #' @param resolution Numeric. Grid cell resolution in decimal degrees (required if grid is NULL)
 #' @param cell_shape Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")
+#' @param completeness_estimators Optional data frame with completeness estimators to create bivariate maps with ignorance score
 #' @param yearMin Numeric. Minimum reference year for standardization (default: 1900)
 #' @param yearMax Numeric. Maximum reference year for standardization (default: 2030)
 #' @param crs Numeric. Coordinate reference system (default: 4326)
@@ -23,6 +23,7 @@
 #'
 #' @return A list containing:
 #'   \item{temporal_estimators}{sf object with temporal statistics per cell}
+#'   \item{well_surveyed_cells}{sf object with WS cells}
 #'   \item{standardized_coverage}{sf object with standardized temporal coverage}
 #'   \item{output_dir}{Path to output directory}
 #'
@@ -53,9 +54,9 @@ temporal_coverage <- function(data,
                               dir_e,
                               root_wd = "~",
                               grid = NULL,
-                              ws_centroids = NULL,
                               resolution = NULL,
                               cell_shape = "hexagon",
+                              estimators = NULL,
                               yearMin = 1900,
                               yearMax = 2030,
                               crs = 4326,
@@ -104,6 +105,7 @@ temporal_coverage <- function(data,
     grid <- sf::st_transform(grid, crs = crs)
   }
 
+  grid <- sf::st_intersection(grid, study_area_pol_crs)
   # Filter records with valid species and year
   data <- data[!is.na(data$Species) & !is.na(data$year), ]
 
@@ -120,21 +122,26 @@ temporal_coverage <- function(data,
   # Convert to data.table for efficient aggregation
   intersection_dt <- data.table::as.data.table(sf::st_drop_geometry(intersection))
 
+  # Ensure cell_id is integer
+  if (!is.integer(intersection_dt$cell_id)) {
+    intersection_dt$cell_id <- as.integer(intersection_dt$cell_id)
+  }
   # Calculate temporal statistics per cell
-  result_median <- intersection_dt[, .(year_median = stats::median(year, na.rm = TRUE)),
+  result_median <- intersection_dt[, .(year_median = as.numeric(stats::median(year, na.rm = TRUE))),
                                    by = cell_id]
-  # result_q1 <- intersection_dt[, .(year_q1 = stats::quantile(year, 0.25, na.rm = TRUE)),
-  #                              by = cell_id]
-  # result_q3 <- intersection_dt[, .(year_q3 = stats::quantile(year, 0.75, na.rm = TRUE)),
-  #                              by = cell_id]
-  result_iqr <- intersection_dt[, .(year_iqr = stats::IQR(year, na.rm = TRUE)),
+
+  result_iqr <- intersection_dt[, .(year_iqr = as.numeric(stats::IQR(year, na.rm = TRUE))),
                                 by = cell_id]
 
   # Combine all temporal statistics
   temporal_stats <- result_median |>
-    # dplyr::full_join(result_q1, by = "cell_id") |>
-    # dplyr::full_join(result_q3, by = "cell_id") |>
     dplyr::full_join(result_iqr, by = "cell_id")
+  estimators_f <- estimators |>
+    dplyr::select(c('Area', 'well_surveyedC', 'complet_std'))
+  estimators_f$complet_inv <- 1 - estimators_f$complet_std
+
+  temporal_stats <- merge(temporal_stats, estimators_f, by.x = "cell_id",
+                          by.y='Area', all.x = TRUE)
 
   # Merge with grid
   grid_temp <- merge(grid, temporal_stats, by = "cell_id", all.x = TRUE)
@@ -142,51 +149,22 @@ temporal_coverage <- function(data,
   # Filter cells with data
   grid_temp <- grid_temp[!is.na(grid_temp$year_median), ]
 
-  # Add well-surveyed information if centroids provided
-  if (!is.null(ws_centroids) && "cell_id" %in% names(ws_centroids)) {
-    ws_cells <- data.frame(
-      cell_id = ws_centroids$cell_id,
-      WS = "WS"
+
+    # Standardize temporal coverage (0-1 scale)
+  grid_temp <- grid_temp |>
+    dplyr::mutate(
+      year_standardized = dplyr::case_when(
+        year_median < yearMin ~ 0,
+        year_median > yearMax ~ 1,
+        TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
+      )
     )
-    grid_temp <- merge(grid_temp, ws_cells, by = "cell_id", all.x = TRUE)
-  } else {
-    grid_temp$WS <- NA
-  }
+
+  # Get well-surveyed cells
+  est_WS <- grid_temp |> dplyr::filter(well_surveyedC == "WS")
 
   # Create and save temporal maps
-  create_temporal_maps(grid_temp, study_area_pol)
-
-  # Standardize temporal coverage (0-1 scale)
-  # Values below yearMin become 0, above yearMax become 1, linear interpolation in between
-  # grid_temp <- grid_temp |>
-  #   dplyr::mutate(
-  #     year_standardized = dplyr::case_when(
-  #       year_median < yearMin ~ 0,
-  #       year_median > yearMax ~ 1,
-  #       TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
-  #     )
-  #   )
-
-  # # Map of standardized temporal coverage
-  # map_plot <- map_std_variable(grid_var = grid_temp,
-  #                              var = year_standardized,
-  #                              study_area = study_area_pol,
-  #                              grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
-  #                              title = "Standardized Temporal Coverage (0-1)")
-  #
-  # ggplot2::ggsave("Temporal_Coverage_Standardized_Map.png",
-  #                 map_plot, dpi = 500, width = 8, height = 8)
-
-  # Bivariate map: Median vs IQR
-  # map_biv <- map_bivariate(grid_var = grid_temp,
-  #                          study_area = study_area_pol,
-  #                          grid_WS = if (!is.null(ws_centroids)) grid_temp else NULL,
-  #                          var1 = year_median,
-  #                          var2 = year_iqr,
-  #                          title = "Median vs IQR Temporal Coverage")
-  #
-  # ggplot2::ggsave("Median_vs_IQR_Coverage_Map.png",
-  #                 map_biv, dpi = 500, width = 8, height = 8)
+  create_temporal_maps(grid_temp, est_WS, study_area_pol)
 
   message(paste("Analysis complete! Results saved to:", output_dir))
   message(paste("Cells processed:", nrow(grid_temp)))
@@ -194,6 +172,7 @@ temporal_coverage <- function(data,
   # Return results
   results <- list(
     temporal_estimators = grid_temp,
+    well_surveyed_cells = est_WS,
     standardized_coverage = grid_temp[, c("cell_id", "year_standardized", "geometry")],
     output_dir = output_dir,
     parameters = list(

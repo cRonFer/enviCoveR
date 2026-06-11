@@ -171,6 +171,14 @@ calculate_env_space_frequency <- function(env_space, pca_values) {
 #' @noRd
 calculate_schoeners_d <- function(x, y) {
 
+  if (is.null(x) || is.null(y)) {
+    warning("Cannot calculate Schoener's D: x or y is NULL")
+    return(NA)
+  }
+
+  if (!is.numeric(x)) x <- as.numeric(x)
+  if (!is.numeric(y)) y <- as.numeric(y)
+
   # Handle NA values
   x[is.na(x)] <- 0
   y[is.na(y)] <- 0
@@ -179,12 +187,23 @@ calculate_schoeners_d <- function(x, y) {
   x_sum <- sum(x, na.rm = TRUE)
   y_sum <- sum(y, na.rm = TRUE)
 
-  if (x_sum > 0) x <- x / x_sum
-  if (y_sum > 0) y <- y / y_sum
+  # Normalizar
+  if (x_sum > 0 && !is.na(x_sum) && !is.infinite(x_sum)) {
+    x <- x / x_sum
+  } else {
+    warning("Sum of x is zero or invalid")
+    x <- rep(0, length(x))
+  }
 
+  if (y_sum > 0 && !is.na(y_sum) && !is.infinite(y_sum)) {
+    y <- y / y_sum
+  } else {
+    warning("Sum of y is zero or invalid")
+    y <- rep(0, length(y))
+  }
   # Calculate D
   D <- 1 - (sum(abs(x - y), na.rm = TRUE) / 2)
-
+  D <- max(0, min(1, D))
   return(D)
 }
 

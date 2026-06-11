@@ -11,7 +11,8 @@ devtools::install()
 library(enviCoveR)
 library(sf)
 library(rnaturalearth)
-
+library(data.table)
+library(stringr)
 # # Load occurrences dataset (3 column format: Species, Longitude, Latitude)
 data <- fread('data/mossIberBryo_2.csv', sep = ';')
 data$Species <- word(data$ScientificName_CurrentlyAccepted, 1, 2)
@@ -19,7 +20,7 @@ data_year <- data[,c(7,5,4,6)]
 data <- data[,c(7,5,4)]
 
 # Load study area
-study_area_pol <- ne_states(country = c("Spain"),
+study_area <- ne_states(country = c("Spain"),
                             returnclass = "sf") %>%
                       filter(region %in% c('Madrid',
                                              'Castilla-La Mancha',
@@ -27,50 +28,56 @@ study_area_pol <- ne_states(country = c("Spain"),
 
 # 1. Inventory completeness
 completeness <- inventory_completeness(
-  data = occurrences,
+  data = data,
   study_area_pol = study_area,
-  dir_e = "JAZ_completeness_analysis",
-  resolution = 0.1,
-  cell_shape = "hexagon"
+  dir_e = "bryo_completeness_analysis",
+  resolution = 0.4,
+  cell_shape = "hexagon",
+  Ratio_t = 3,
+  Slope_t = 0.2,
+  Completeness_t = 65
 )
 
 # 2. Geographical distance to WS cells
 geo_distance <- calc_geographical_distance(
   estimators = completeness$estimators,
   study_area_pol = study_area,
-  dir_e = "geo_distance",
-  resolution = 0.1,
+  dir_e = "bryo_geo_distance",
+  resolution = 0.4,
   cell_shape = "hexagon"
 )
 
 # 3. Temporal coverage
 temporal <- temporal_coverage(
-  data = occurrences,
+  data = data_year,
   study_area_pol = study_area,
-  dir_e = "temporal_coverage",
+  estimators = completeness$estimators,
+  dir_e = "bryo_temporal_coverage",
   resolution = 0.4,
   cell_shape = "hexagon",
   yearMin = 1880
 )
 
 # 4. Environmental coverage (with PCA calculation)
-calculate_multAxis_space_pca(
-  climwd = 'C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km',
+climwd <- 'C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km'
+climwd <- "C:/Users/MNCN-JHICA/Desktop/proyectoInveCov/chelsa"
+
+calculate_multaxis_pca(
+  study_area_pol = study_area,
+  climwd = climwd,
   aggr_factor = 1,
-  root_wd = '~/GitHub/InvCompleteness_EnvCoverage',
   noaxis = 4,
-  area = study_area_pol,
-  dir_e = dir_e,
+  dir_e = 'bryo_multiaxisAnalysis',
   env_space_res = 0.2
 )
 
 climatic <- calculate_env_coverage(
-  data = occurrences,
+  data = data,
   study_area = study_area,
-  dir_e = "climatic_coverage",
+  dir_e = "bryo_climatic_coverage",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
-  climwd = "C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km",
+  climwd = climwd,
   env_space_res = 0.2,
   rarity_analysis = TRUE
 )

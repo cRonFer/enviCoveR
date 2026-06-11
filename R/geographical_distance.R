@@ -64,7 +64,7 @@ calc_geographical_distance <- function(estimators,
   study_area_pol_crs <- sf::st_transform(study_area_pol, crs)
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/geog_distance_", dir_e),
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/", dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 
