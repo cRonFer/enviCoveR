@@ -43,8 +43,6 @@ calculate_environmental_distance <- function(pca_raster,
                                              crs = 4326,
                                              aggregate_fun = "min") {
 
-  # Check required packages
-  check_packages(c("sf", "dplyr", "tidyr", "purrr", "terra", "ggplot2"))
 
   # Validate inputs
   if (is.null(grid) && (is.null(resolution) || is.null(cell_shape))) {

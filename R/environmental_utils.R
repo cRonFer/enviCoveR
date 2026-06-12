@@ -1,42 +1,41 @@
 #' Calculate PCA from raster layers
 #'
-#' @param climwd Path to climate raster directory
+#' @param env_wd Path to raster directory
 #' @param study_area sf polygon of study area
 #' @param aggr_factor Aggregation factor
 #' @param noaxis Number of PCA axes to retain
 #' @return List with PCA results
 #' @keywords internal
 #' @noRd
-calculate_pca_from_rasters <- function(climwd, study_area, aggr_factor, noaxis) {
+calculate_pca_from_rasters <- function(env_wd, study_area, aggr_factor, noaxis) {
 
   # Load rasters
-  rlist <- list.files(climwd, pattern = "\\.tif$", full.names = TRUE)
+  rlist <- list.files(env_wd, pattern = "\\.tif$", full.names = TRUE)
 
   if (length(rlist) == 0) {
-    stop("No .tif files found in ", climwd)
+    stop("No .tif files found in ", env_wd)
   }
 
-  clim_raster <- terra::rast(rlist)
+  env_raster <- terra::rast(rlist)
 
   # Mask and crop
-  clim_raster <- terra::mask(clim_raster, study_area)
-  clim_raster <- terra::crop(clim_raster, study_area)
+  env_raster <- terra::mask(env_raster, study_area)
+  env_raster <- terra::crop(env_raster, study_area)
 
   # Aggregate if needed
   if (aggr_factor > 1) {
-    clim_raster <- terra::aggregate(clim_raster, fact = aggr_factor, fun = "mean")
+    env_raster <- terra::aggregate(env_raster, fact = aggr_factor, fun = "mean")
   }
 
   # Prepare data for PCA
-  env_values <- as.data.frame(terra::values(clim_raster))
-  complete_cases <- stats::complete.cases(env_values)
-  env_values_clean <- env_values[complete_cases, ]
+  env_values <- as.data.frame(terra::values(env_raster))
 
   # Standardize
   env_values_std <- apply(env_values_clean, 2, function(x) {
     (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
   })
-
+  env_values_std_nona <- apply(is.na(env_values_std), 1, any)
+  env_values_std <- as.data.frame(env_values_std[!env_values_std_nona, ])
   # Add small noise to avoid singularity
   set.seed(123)
   noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),
@@ -45,33 +44,21 @@ calculate_pca_from_rasters <- function(climwd, study_area, aggr_factor, noaxis) 
   env_values_std <- env_values_std + noise
 
   # Run PCA
+  message(paste("Running PCA with", noaxis, "components..."))
   pca_result <- psych::principal(env_values_std,
                                  nfactors = noaxis,
                                  rotate = "varimax",
                                  scores = TRUE)
 
   # Create PCA raster
-  pca_raster <- clim_raster[[1:noaxis]]
-  pca_scores_matrix <- matrix(NA, nrow = nrow(env_values), ncol = noaxis)
-  pca_scores_matrix[complete_cases, ] <- pca_result$scores[, 1:noaxis]
-  terra::values(pca_raster) <- pca_scores_matrix
+  pca_raster <- env_raster[[1:noaxis]]
+  pca_scores <- matrix(NA, nrow = nrow(env_values), ncol = noaxis)
+  pca_scores[complete_cases, ] <- pca_result$scores[, 1:noaxis]
+  terra::values(pca_raster) <- pca_scores
   names(pca_raster) <- paste0("PC", 1:noaxis)
 
-  # Extract PCA scores as data frame with coordinates
-  pca_scores <- na.omit(terra::values(pca_raster[[1:2]]))
-
-  # Convert to data frame with proper column names
-  if (is.matrix(pca_scores)) {
-    pca_scores <- as.data.frame(pca_scores)
-  }
-  names(pca_scores)[1:2] <- c("PC1", "PC2")
-
-  # Add cell coordinates
-  valid_cells <- which(complete_cases)
-  xy <- terra::xyFromCell(pca_raster, valid_cells[1:nrow(pca_scores)])
-  pca_scores$x <- xy[, 1]
-  pca_scores$y <- xy[, 2]
-
+  # Name the layers
+  names(pca_raster) <- paste0("PC", 1:noaxis)
 
   # Variance explained
   var_explained <- pca_result$Vaccounted["Proportion Var", 1:noaxis]
@@ -80,12 +67,12 @@ calculate_pca_from_rasters <- function(climwd, study_area, aggr_factor, noaxis) 
   saveRDS(pca_result, "pca_calculation_results.rds")
   terra::writeRaster(pca_raster, "pca_rasters.tif", overwrite = TRUE)
 
-
   return(list(
     pca_raster = pca_raster,
     pca_scores = na.omit(terra::values(pca_raster[[1:2]])),
     pca_result = pca_result,
-    variance_explained = var_explained
+    variance_explained = var_explained,
+    env_raster = env_raster
   ))
 }
 
@@ -148,8 +135,6 @@ calculate_env_space_frequency <- function(env_space, pca_values) {
     warning("No cells found for PCA values")
     return(env_space)
   }
-
-
 
   # Count frequencies
   freq_table <- table(cells)

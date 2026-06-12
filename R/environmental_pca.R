@@ -3,7 +3,7 @@
 #' Performs PCA on environmental raster layers to reduce dimensionality and
 #' create an environmental space for biodiversity analyses.
 #'
-#' @param climwd Character. Path to directory containing climate raster files (.tif)
+#' @param env_wd Character. Path to directory containing climate raster files (.tif)
 #' @param study_area_pol sf polygon defining the study area boundary
 #' @param dir_e Character. Name of the output directory for this analysis
 #' @param root_wd Character. Root working directory path (default: "~")
@@ -23,7 +23,7 @@
 #' @examples
 #' \dontrun{
 #' pca_result <- calculate_multaxis_pca(
-#'   climwd = "path/to/climate/rasters",
+#'   env_wd = "path/to/climate/rasters",
 #'   study_area_pol = study_area_pol,
 #'   dir_e = "pca_analysis",
 #'   noaxis = 4,
@@ -36,7 +36,7 @@
 #' @importFrom sf st_bbox
 #' @importFrom stats na.omit runif sd
 #' @importFrom ggplot2 labs theme element_rect element_text coord_sf ggsave
-calculate_multaxis_pca <- function(climwd,
+calculate_multaxis_pca <- function(env_wd,
                                    study_area_pol,
                                    dir_e,
                                    root_wd = "~",
@@ -47,8 +47,8 @@ calculate_multaxis_pca <- function(climwd,
 
 
   # Validate inputs
-  if (!dir.exists(climwd)) {
-    stop("Climate directory does not exist: ", climwd)
+  if (!dir.exists(env_wd)) {
+    stop("Climate directory does not exist: ", env_wd)
   }
 
   if (!inherits(study_area_pol, "sf")) {
@@ -62,37 +62,35 @@ calculate_multaxis_pca <- function(climwd,
 
   # Load climate rasters
   message("Loading climate rasters...")
-  rlist <- list.files(climwd, pattern = "\\.tif$", full.names = TRUE)
+  rlist <- list.files(env_wd, pattern = "\\.tif$", full.names = TRUE)
 
   if (length(rlist) == 0) {
-    stop("No .tif files found in ", climwd)
+    stop("No .tif files found in ", env_wd)
   }
 
-  clim_raster <- terra::rast(rlist)
+  env_raster <- terra::rast(rlist)
 
   # Mask and crop to study area
   message("Masking and cropping to study area...")
-  clim_raster <- terra::mask(clim_raster, study_area_pol)
-  clim_raster <- terra::crop(clim_raster, study_area_pol)
+  env_raster <- terra::mask(env_raster, study_area_pol)
+  env_raster <- terra::crop(env_raster, study_area_pol)
 
   # Aggregate if needed
   if (aggr_factor > 1) {
     message(paste("Aggregating rasters with factor", aggr_factor))
-    clim_raster <- terra::aggregate(clim_raster, fact = aggr_factor, fun = "mean")
+    env_raster <- terra::aggregate(env_raster, fact = aggr_factor, fun = "mean")
   }
 
   # Standardize and prepare for PCA
   message("Standardizing environmental variables...")
-  env_values <- as.data.frame(terra::values(clim_raster))
-
-  # Remove rows with NAs
-  complete_cases <- stats::complete.cases(env_values)
-  env_values_clean <- env_values[complete_cases, ]
+  env_values <- as.data.frame(terra::values(env_raster))
 
   # Standardize
-  env_values_std <- apply(env_values_clean, 2, function(x) {
+  env_values_std <- apply(env_values, 2, function(x) {
     (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
   })
+  env_values_std_nona <- apply(is.na(env_values_std), 1, any)
+  env_values_std <- as.data.frame(env_values_std[!env_values_std_nona, ])
 
   # Add small random noise to avoid singularity
   set.seed(123)
@@ -110,7 +108,7 @@ calculate_multaxis_pca <- function(climwd,
 
   # Create PCA raster
   message("Creating PCA raster layers...")
-  pca_raster <- clim_raster[[1:noaxis]]
+  pca_raster <- env_raster[[1:noaxis]]
   pca_scores <- matrix(NA, nrow = nrow(env_values), ncol = noaxis)
   pca_scores[complete_cases, ] <- pca_result$scores[, 1:noaxis]
   terra::values(pca_raster) <- pca_scores
@@ -121,6 +119,7 @@ calculate_multaxis_pca <- function(climwd,
   # Calculate variance explained
   var_explained <- pca_result$Vaccounted["Proportion Var", 1:noaxis]
   cum_var_explained <- cumsum(var_explained)
+
   # Print variance explained messages
   message("\n========== PCA VARIANCE EXPLANATION ==========")
   for (i in seq_along(var_explained)) {
@@ -128,6 +127,78 @@ calculate_multaxis_pca <- function(climwd,
                     i, var_explained[i] * 100, cum_var_explained[i] * 100))
   }
   message("===============================================\n")
+
+  # Selection of axis
+  if (noaxis > 2) {
+    message("\n========== AXIS SELECTION RECOMMENDATION ==========")
+    message("Based on explained variance:")
+    for (i in 1:noaxis) {
+      message(sprintf("  PC%d: %.2f%%", i, var_explained[i] * 100))
+    }
+    message("\nRecommendation: Select axes that cumulatively explain >70-80% of variance")
+    message("For environmental coverage analysis, PC1 and PC2 will be used.")
+    message("====================================================\n")
+  } else {
+    message("\n========== AXIS SELECTION ==========")
+    message("Using PC1 and PC2 for environmental space analysis")
+    message("====================================\n")
+  }
+
+  # Create clean variable names for biplot (reproducible: var1, var2, var3, ...)
+  # Extraer datos para el biplot
+  loadings_df <- as.data.frame(pca_result$loadings[, 1:2])
+  n_vars <- nrow(loadings_df)
+  loadings_df$var <- paste0("var", 1:n_vars)
+  colnames(loadings_df)[1:2] <- c("PC1", "PC2")
+
+  scores_df <- as.data.frame(pca_result$scores[, 1:2])
+  colnames(scores_df)[1:2] <- c("PC1", "PC2")
+
+  # expanded limits
+  max_abs <- max(abs(scores_df$PC1), abs(scores_df$PC2),
+                 abs(loadings_df$PC1) * 3, abs(loadings_df$PC2) * 3,
+                 na.rm = TRUE)
+
+  expansion <- 0.75
+  limit <- max_abs * expansion
+
+  # Creat biplot
+  biplot_ggplot <- ggplot2::ggplot() +
+
+    ggplot2::geom_point(data = scores_df,
+                        ggplot2::aes(x = PC1, y = PC2),
+                        alpha = 0.3, size = 0.8, color = "black") +
+
+    ggplot2::geom_segment(data = loadings_df,
+                          ggplot2::aes(x = 0, y = 0, xend = PC1 * 3, yend = PC2 * 3),
+                          arrow = ggplot2::arrow(length = ggplot2::unit(0.2, "cm")),
+                          color = "gray40", linewidth = 0.8) +
+
+    ggplot2::geom_text(data = loadings_df,
+                       ggplot2::aes(x = PC1 * 3.2, y = PC2 * 3.2, label = var),
+                       color = "darkblue", size = 4, fontface = "bold") +
+
+    ggplot2::geom_hline(yintercept = 0, linetype = "dashed",
+                        color = "gray50", linewidth = 0.5) +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dashed",
+                        color = "gray50", linewidth = 0.5) +
+
+    ggplot2::coord_cartesian(xlim = c(-limit, limit), ylim = c(-limit, limit)) +
+
+    ggplot2::labs(title = "PCA Biplot",
+                  x = "PC1",
+                  y = "PC2") +
+    ggplot2::theme_minimal() +
+    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5,
+                                                      face = "bold", size = 14),
+                   axis.title = ggplot2::element_text(face = "bold"),
+                   axis.text = ggplot2::element_text(color = "black"),
+                   panel.grid.minor = ggplot2::element_blank())
+
+
+  ggplot2::ggsave("PCA_Biplot.png", biplot_ggplot,
+                  width = 8, height = 8, dpi = 600)
+  message("Biplot saved to: PCA_Biplot.png")
 
   # Create and save PCA maps for each axis
   message("Creating PCA maps...")

@@ -9,7 +9,7 @@
 #' @param var2_pct Variance explained by PC2
 #' @keywords internal
 #' @noRd
-create_env_space_plots_unified <- function(area_freq, occ_freq, ws_freq,
+create_env_space_plots <- function(area_freq, occ_freq, ws_freq,
                                            area_pca, ws_pca, var1_pct, var2_pct) {
 
   # Convert frequency rasters to data frames for plotting
@@ -51,11 +51,11 @@ create_env_space_plots_unified <- function(area_freq, occ_freq, ws_freq,
 
     p <- p +
       ggside::geom_xsidedensity(data = area_df_plot,
-                                ggplot2::aes(x = PC1, y = after_stat(scaled)),
+                                ggplot2::aes(x = PC1, y = ..scaled..),
                                 fill = "#CDC0B0", alpha = 0.5,
                                 colour = "black", linetype = "solid") +
       ggside::geom_ysidedensity(data = area_df_plot,
-                                ggplot2::aes(y = PC2, x = after_stat(scaled)),
+                                ggplot2::aes(y = PC2, x = ..scaled..),
                                 fill = "#CDC0B0", alpha = 0.5,
                                 colour = "black", linetype = "solid")
   }
@@ -67,11 +67,11 @@ create_env_space_plots_unified <- function(area_freq, occ_freq, ws_freq,
 
     p <- p +
       ggside::geom_xsidedensity(data = ws_df_plot,
-                                ggplot2::aes(x = PC1, y = after_stat(scaled)),
+                                ggplot2::aes(x = PC1, y = ..scaled..),
                                 fill = "#495970", alpha = 0.3,
                                 colour = "black", linetype = "dashed") +
       ggside::geom_ysidedensity(data = ws_df_plot,
-                                ggplot2::aes(y = PC2, x = after_stat(scaled)),
+                                ggplot2::aes(y = PC2, x = ..scaled..),
                                 fill = "#495970", alpha = 0.3,
                                 colour = "black", linetype = "dashed")
   }
@@ -120,6 +120,6 @@ create_env_space_plots_unified <- function(area_freq, occ_freq, ws_freq,
     bottom = grid::textGrob(title_x, vjust = 0, hjust = 0.7,
                             gp = grid::gpar(fontsize = 14, fontface = "bold")))
 
-  ggplot2::ggsave("environmental_space_plot.png", p_grid,
+  ggplot2::ggsave("environmental_space_plotFIG2.png", p_grid,
                   width = 8, height = 8, dpi = 600)
 }

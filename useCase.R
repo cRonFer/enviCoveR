@@ -22,7 +22,7 @@ data <- data[,c(7,5,4)]
 # Load study area
 study_area <- ne_states(country = c("Spain"),
                             returnclass = "sf") %>%
-                      filter(region %in% c('Madrid',
+                      dplyr::filter(region %in% c('Madrid',
                                              'Castilla-La Mancha',
                                                 'Extremadura'))
 
@@ -30,7 +30,7 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "bryo_completeness_analysis",
+  dir_e = "bryo2_completeness_analysis",
   resolution = 0.4,
   cell_shape = "hexagon",
   Ratio_t = 3,
@@ -59,25 +59,25 @@ temporal <- temporal_coverage(
 )
 
 # 4. Environmental coverage (with PCA calculation)
-climwd <- 'C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km'
-climwd <- "C:/Users/MNCN-JHICA/Desktop/proyectoInveCov/chelsa"
+env_wd <- 'C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km'
+env_wd <- "C:/Users/MNCN-JHICA/Desktop/proyectoInveCov/chelsa"
 
 calculate_multaxis_pca(
   study_area_pol = study_area,
-  climwd = climwd,
+  env_wd = env_wd,
   aggr_factor = 1,
   noaxis = 4,
-  dir_e = 'bryo_multiaxisAnalysis',
+  dir_e = 'bryo_multiaxisAnalysis4',
   env_space_res = 0.2
 )
 
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "bryo_climatic_coverage",
+  dir_e = "bryo_climatic",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
-  climwd = climwd,
+  env_wd = env_wd,
   env_space_res = 0.2,
   rarity_analysis = TRUE
 )

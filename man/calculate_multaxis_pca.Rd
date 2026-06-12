@@ -5,7 +5,7 @@
 \title{Calculate multi-axis PCA for environmental space analysis}
 \usage{
 calculate_multaxis_pca(
-  climwd,
+  env_wd,
   study_area_pol,
   dir_e,
   root_wd = "~",
@@ -16,7 +16,7 @@ calculate_multaxis_pca(
 )
 }
 \arguments{
-\item{climwd}{Character. Path to directory containing climate raster files (.tif)}
+\item{env_wd}{Character. Path to directory containing climate raster files (.tif)}
 
 \item{study_area_pol}{sf polygon defining the study area boundary}
 
@@ -46,7 +46,7 @@ create an environmental space for biodiversity analyses.
 \examples{
 \dontrun{
 pca_result <- calculate_multaxis_pca(
-  climwd = "path/to/climate/rasters",
+  env_wd = "path/to/climate/rasters",
   study_area_pol = study_area_pol,
   dir_e = "pca_analysis",
   noaxis = 4,

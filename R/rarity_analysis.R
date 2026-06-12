@@ -51,20 +51,6 @@ perform_rarity_analysis <- function(area_freq, ws_freq, pca_raster,
   area_rarity <- rarity_index[!is.na(rarity_index)]
 
   if (length(sampled_rarity) > 0) {
-    # Kruskal-Wallis test
-    combined <- c(area_rarity, sampled_rarity)
-    group <- factor(c(rep("area", length(area_rarity)),
-                      rep("sampled", length(sampled_rarity))))
-    kw_test <- stats::kruskal.test(combined ~ group)
-
-    # Save Kruskal-Wallis results
-    kw_df <- data.frame(
-      Chi_squared = as.numeric(kw_test$statistic),
-      DF = as.numeric(kw_test$parameter),
-      P_value = kw_test$p.value,
-      Method = kw_test$method
-    )
-    utils::write.csv(kw_df, "rarity_kruskal_wallis.csv", row.names = FALSE)
 
     # Kolmogorov-Smirnov test
     ks_test <- stats::ks.test(area_rarity, sampled_rarity)
@@ -74,7 +60,7 @@ perform_rarity_analysis <- function(area_freq, ws_freq, pca_raster,
     writeLines(ks_lines, "rarity_ks_test.txt")
 
     # Create rarity plots
-    create_rarity_plots_climatic(rarity_raster, pca_raster, ws_centroids,
+    create_rarity_plots(rarity_raster, pca_raster, ws_centroids,
                                  area_rarity, sampled_rarity)
 
     results <- list(
@@ -111,7 +97,7 @@ perform_rarity_analysis <- function(area_freq, ws_freq, pca_raster,
 #' @keywords internal
 #' @noRd
 create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
-                                         area_rarity, sampled_rarity) {
+                                ws_freq, area_rarity, sampled_rarity) {
 
   # Rarity color palette
   rarity_colors <- grDevices::colorRampPalette(c("#8B8B7A", "#CDCDB4", "#FFFFE0",
@@ -122,7 +108,7 @@ create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
   color_palette <- rarity_colors(100)
 
   grDevices::png("rarity_density_plot.png", width = 10, height = 5,
-                 units = "in", res = 300)
+                 units = "in", res = 600)
 
   graphics::plot(density_data,
                  main = "Env. Rarity Distribution",
@@ -148,20 +134,18 @@ create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
   # Add density line for sampled cells
   if (length(sampled_rarity) > 1) {
     graphics::lines(stats::density(sampled_rarity), col = "black", lwd = 2, lty = 2)
-    graphics::legend("topright", legend = c("Study area", "Sampled cells"),
+    graphics::legend("topleft", legend = c("","WSc"),
                      lty = c(1, 2), lwd = c(NA, 2),
                      col = c("black", "black"), bty = "n", cex = 1.2)
   }
 
   grDevices::dev.off()
 
-  # Rarity map in environmental space (using geom_raster instead of geom_spatraster)
-  rarity_df <- as.data.frame(rarity_raster, xy = TRUE)
+  # Rarity map in environmental space
+  rarity_df <- as.data.frame(pca_raster, xy = TRUE)
   names(rarity_df)[3] <- "rarity"
   rarity_df <- rarity_df[!is.na(rarity_df$rarity), ]
 
-  # Get WS cells for overlay
-  ws_cells_df <- rarity_df[!is.na(rarity_df$rarity), ]
 
   env_space_rarity_plot <- ggplot2::ggplot() +
     ggplot2::geom_raster(data = rarity_df,
@@ -171,12 +155,25 @@ create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
                                   name = "Rarity") +
     ggplot2::geom_tile(data = ws_cells_df,
                        ggplot2::aes(x = x, y = y),
-                       fill = NA, color = "black", linewidth = 0.8) +
+                       fill = NA, color = 'transparent', linewidth = 0.8) +
     ggplot2::scale_x_continuous(labels = function(x) format(round(x, 1), nsmall = 1)) +
     ggplot2::scale_y_continuous(labels = function(x) format(round(x, 1), nsmall = 1)) +
     ggplot2::xlab("PC1") +
     ggplot2::ylab("PC2") +
     ggplot2::theme_minimal()
+
+  if (!is.null(ws_freq)) {
+    ws_df <- as.data.frame(ws_freq, xy = TRUE)
+    names(ws_df)[3] <- "freq"
+    ws_df <- ws_df[!is.na(ws_df$freq), ]
+    if (nrow(ws_df) > 0) {
+      env_space_rarity_plot <- env_space_rarity_plot + ggplot2::geom_tile(data = ws_df,
+                                                                          ggplot2::aes(x = x, y = y),
+                                                                          color='black',
+                                                                          fill = NA,
+                                                                          linewidth = 0.5)
+    }
+  }
 
   ggplot2::ggsave("environmental_space_rarity.png", env_space_rarity_plot,
                   height = 6, width = 7, dpi = 600)
@@ -184,20 +181,21 @@ create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
   # Rarity map in geographic space
   if (!is.null(ws_centroids) && inherits(ws_centroids, "sf")) {
 
-    # For geographic map, we need to project the rarity raster to geographic coordinates
-    # First, get the extent of ws_centroids to crop
-    ws_bbox <- sf::st_bbox(ws_centroids)
-
-    # Crop rarity raster to WS extent
-    rarity_cropped <- terra::crop(rarity_raster, terra::ext(ws_bbox))
-
     # Convert to data frame for ggplot
-    rarity_geo_df <- as.data.frame(rarity_cropped, xy = TRUE)
-    names(rarity_geo_df)[3] <- "rarity"
-    rarity_geo_df <- rarity_geo_df[!is.na(rarity_geo_df$rarity), ]
+    rarity_env <- env_space
+
+    terra::values(rarity_env) <- rarity_index
+    rarity_Percell <- terra::extract(rarity_env, pca_values)
+    rarity_map <- env_raster[[1]]
+
+    terra::values(rarity_map) <- rarity_Percell
+    rarity_map_df <- as.data.frame(rarity_map, xy = TRUE)
+    names(rarity_map_df)[3] <- "rarity"
+
+    rarity_map_df <- rarity_map_df[!is.na(rarity_map_df$rarity), ]
 
     rarity_map_plot <- ggplot2::ggplot() +
-      ggplot2::geom_raster(data = rarity_geo_df,
+      ggplot2::geom_raster(data = rarity_map_df,
                            ggplot2::aes(x = x, y = y, fill = rarity)) +
       ggplot2::scale_fill_gradientn(colours = rarity_colors(100),
                                     na.value = "transparent",
@@ -205,10 +203,8 @@ create_rarity_plots <- function(rarity_raster, pca_raster, ws_centroids,
       ggplot2::geom_sf(data = ws_centroids, color = "black", size = 1.5) +
       ggplot2::theme_minimal() +
       ggplot2::theme(plot.title = ggplot2::element_text(size = 14, face = "bold"),
-                     legend.position = "right") +
-      ggplot2::labs(title = "Rarity Index in Geographic Space") +
-      ggplot2::coord_sf(xlim = c(ws_bbox["xmin"], ws_bbox["xmax"]),
-                        ylim = c(ws_bbox["ymin"], ws_bbox["ymax"]))
+                     legend.position = "right", axis.title = ggplot2::element_blank()) +
+      ggplot2::labs(title = "Rarity Index in Geographic Space")
 
     ggplot2::ggsave("rarity_geographic_map.png", rarity_map_plot,
                     height = 6, width = 8, dpi = 600)

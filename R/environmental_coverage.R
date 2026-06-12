@@ -16,7 +16,7 @@
 #' @param lon_col Character. Name of longitude column (default: "Longitude")
 #' @param lat_col Character. Name of latitude column (default: "Latitude")
 #' @param pca_method Character. Either "calculate" or "user_provided" (default: "calculate")
-#' @param climwd Character. Path to climate rasters (required if pca_method = "calculate")
+#' @param env_wd Character. Path to env rasters (required if pca_method = "calculate")
 #' @param aggr_factor Numeric. Aggregation factor for rasters (default: 1)
 #' @param noaxis Integer. Number of PCA axes to calculate (default: 2)
 #' @param user_pca SpatRaster. User-provided PCA raster (required if pca_method = "user_provided")
@@ -40,7 +40,7 @@
 #'   study_area = study_area_pol,
 #'   dir_e = "climatic_coverage",
 #'   pca_method = "calculate",
-#'   climwd = "path/to/climate/rasters",
+#'   env_wd = "path/to/climate/rasters",
 #'   well_surveyed_centroids = ws_centroids
 #' )
 #'
@@ -72,7 +72,7 @@ calculate_env_coverage <- function(data,
                                   lon_col = "Longitude",
                                   lat_col = "Latitude",
                                   pca_method = "calculate",
-                                  climwd = NULL,
+                                  env_wd = NULL,
                                   aggr_factor = 1,
                                   noaxis = 2,
                                   user_pca = NULL,
@@ -86,7 +86,7 @@ calculate_env_coverage <- function(data,
   }
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/climatic_coverage_", dir_e),
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/environm_coverage_", dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 
@@ -99,12 +99,12 @@ calculate_env_coverage <- function(data,
 
   # Get PCA raster and variance explained based on method
   if (pca_method == "calculate") {
-    if (is.null(climwd)) {
-      stop("climwd must be provided when pca_method = 'calculate'")
+    if (is.null(env_wd)) {
+      stop("env_wd must be provided when pca_method = 'calculate'")
     }
 
     message("Calculating PCA from climate rasters...")
-    pca_result <- calculate_pca_from_rasters(climwd, study_area, aggr_factor, noaxis)
+    pca_result <- calculate_pca_from_rasters(env_wd, study_area, aggr_factor, noaxis)
     pca_raster <- pca_result$pca_raster
     pca_scores <- pca_result$pca_scores
     var_explained <- pca_result$variance_explained
@@ -286,7 +286,7 @@ calculate_env_coverage <- function(data,
 
   # Create environmental space plots
   message("Creating plots...")
-  create_env_space_plots_unified(env_space_area, env_space_occurrences, env_space_ws,
+  create_env_space_plots(env_space_area, env_space_occurrences, env_space_ws,
                                  pca_scores, ws_pca_values,
                                  pc1_var, pc2_var)
 
@@ -317,9 +317,9 @@ calculate_env_coverage <- function(data,
     output_dir = output_dir
   )
 
-  saveRDS(results_list, "climatic_coverage_results.rds")
+  saveRDS(results_list, "environmental_coverage_results.rds")
 
-  message(paste("Climatic coverage analysis complete! Results saved to:", output_dir))
+  message(paste("Environmental coverage analysis complete! Results saved to:", output_dir))
 
   return(invisible(results_list))
 }

@@ -31,7 +31,8 @@ Imports:
     graphics,
     purrr,
     utils,
-    biscale
+    biscale,
+    rlang
 Suggests:
     knitr,
     rmarkdown,

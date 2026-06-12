@@ -41,9 +41,6 @@ combine_infrastructure_layers <- function(infrastructure_list,
                                           output_dir = "outputs/accessibility",
                                           root_wd = "~") {
 
-  # Check required packages
-  check_packages(c("dplyr", "sf"))
-
   # Validate input
   if (!is.list(infrastructure_list) || length(infrastructure_list) < 1) {
     stop("infrastructure_list must be a non-empty list of sf objects")

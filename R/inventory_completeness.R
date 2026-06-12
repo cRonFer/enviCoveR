@@ -53,6 +53,7 @@
 #' @importFrom methods as
 #' @importFrom dplyr filter mutate case_when select bind_rows rename
 #' @importFrom stats na.omit
+#' #' @importFrom utils getFromNamespace
 #'
 
 #' @export

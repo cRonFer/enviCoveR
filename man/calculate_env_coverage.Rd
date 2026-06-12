@@ -17,7 +17,7 @@ calculate_env_coverage(
   lon_col = "Longitude",
   lat_col = "Latitude",
   pca_method = "calculate",
-  climwd = NULL,
+  env_wd = NULL,
   aggr_factor = 1,
   noaxis = 2,
   user_pca = NULL,
@@ -50,7 +50,7 @@ calculate_env_coverage(
 
 \item{pca_method}{Character. Either "calculate" or "user_provided" (default: "calculate")}
 
-\item{climwd}{Character. Path to climate rasters (required if pca_method = "calculate")}
+\item{env_wd}{Character. Path to env rasters (required if pca_method = "calculate")}
 
 \item{aggr_factor}{Numeric. Aggregation factor for rasters (default: 1)}
 
@@ -83,7 +83,7 @@ result1 <- calculate_env_coverage(
   study_area = study_area_pol,
   dir_e = "climatic_coverage",
   pca_method = "calculate",
-  climwd = "path/to/climate/rasters",
+  env_wd = "path/to/climate/rasters",
   well_surveyed_centroids = ws_centroids
 )
 
