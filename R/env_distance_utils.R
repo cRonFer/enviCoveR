@@ -186,7 +186,9 @@ create_environmental_distance_map <- function(standardized_raster,
                                   limits = c(0, 1)) +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = "Environmental Distance to Well-Surveyed Cells") +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"))
+    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
+                   axis.title = ggplot2::element_blank(),
+                   axis.text = ggplot2::element_text(size = 12, face = "bold"))
 
   # Add study area outline if provided
   if (!is.null(study_area)) {
@@ -203,7 +205,7 @@ create_environmental_distance_map <- function(standardized_raster,
   }
 
   ggplot2::ggsave("environmental_distance_map.png", p,
-                  height = 7, width = 8, dpi = 600)
+                  height = 8, width = 8, dpi = 600)
 }
 
 #' Create grid distance map
@@ -226,10 +228,12 @@ create_grid_distance_map <- function(grid_distances, study_area) {
     ggplot2::theme_minimal() +
     ggplot2::labs(title = "Environmental Distance by Grid Cell") +
     ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
-                   legend.position = "right") +
+                   legend.position = "right",
+                   axis.title = ggplot2::element_blank(),
+                   axis.text = ggplot2::element_text(size = 12, face = "bold")) +
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
                       ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
 
   ggplot2::ggsave("grid_environmental_distance_map.png", p,
-                  height = 6, width = 7, dpi = 600)
+                  height = 8, width = 8, dpi = 600)
 }

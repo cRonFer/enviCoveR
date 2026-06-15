@@ -78,14 +78,15 @@ climatic <- calculate_env_coverage(
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
+  replications=100,
   env_space_res = 0.2,
   rarity_analysis = TRUE
 )
 
 # 5. Environmental distance
 env_distance <- calculate_environmental_distance(
-  pca_raster = climatic$pca_raster,
-  ws_pca_coordinates = climatic$env_space_stats$well_surveyed_pca,
+  pca_raster = env_raster,
+  ws_pca_coordinates = env_space_ws_df,
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   study_area_pol = study_area,
   dir_e = "env_distance",

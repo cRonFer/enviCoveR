@@ -133,7 +133,9 @@ calculate_environmental_distance <- function(pca_raster,
   standardized_raster <- standardize_raster(distance_raster)
 
   # Create distance map (using geom_raster instead of geom_spatraster)
-  create_environmental_distance_map(standardized_raster, well_surveyed_centroids, study_area_pol_crs)
+  create_environmental_distance_map(standardized_raster,
+                                    well_surveyed_centroids,
+                                    study_area_pol_crs)
 
   # Aggregate to grid cells
   message(paste("Aggregating distances to grid using", aggregate_fun, "..."))

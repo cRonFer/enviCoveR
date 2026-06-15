@@ -31,11 +31,14 @@ calculate_pca_from_rasters <- function(env_wd, study_area, aggr_factor, noaxis) 
   env_values <- as.data.frame(terra::values(env_raster))
 
   # Standardize
+  complete_cases <- stats::complete.cases(env_values)
+
+  env_values_clean <- env_values[complete_cases, ]
+
   env_values_std <- apply(env_values_clean, 2, function(x) {
     (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
   })
-  env_values_std_nona <- apply(is.na(env_values_std), 1, any)
-  env_values_std <- as.data.frame(env_values_std[!env_values_std_nona, ])
+
   # Add small noise to avoid singularity
   set.seed(123)
   noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),

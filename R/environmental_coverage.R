@@ -86,7 +86,8 @@ calculate_env_coverage <- function(data,
   }
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/environm_coverage_", dir_e),
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/environm_coverage_",
+                                         dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 
@@ -110,6 +111,8 @@ calculate_env_coverage <- function(data,
     var_explained <- pca_result$variance_explained
     pc1_var <- var_explained[1]
     pc2_var <- var_explained[2]
+    env_raster <- pca_result$env_raster
+    pca_values <- terra::values(pca_raster[[1:2]])
 
   } else if (pca_method == "user_provided") {
     if (is.null(user_pca)) {
@@ -145,7 +148,7 @@ calculate_env_coverage <- function(data,
   # Calculate environmental space frequencies
   message("Calculating environmental space frequencies...")
   env_space_area <- calculate_env_space_frequency(env_space,
-                                                  pca_scores)
+                                                  pca_values)
   # Extract PCA values for occurrence records
   data_coords <- as.matrix(data[, c("Longitude", "Latitude")])
   occurrence_cells <- terra::cellFromXY(pca_raster[[1]], data_coords)
@@ -269,10 +272,10 @@ calculate_env_coverage <- function(data,
   }
 
 
-  # Calculate coverage percentage!!!!!
-  n_env_cells <- sum(!is.na(env_space_area))
+  # Calculate coverage percentage!
+  n_env_cells <- sum(!is.na(terra::values(env_space_area)))
   n_sampled_cells <- if (!is.null(env_space_ws)) {
-    sum(!is.na(env_space_ws))
+    sum(!is.na(terra::values(env_space_ws)))
   } else {
     0
   }
@@ -282,7 +285,7 @@ calculate_env_coverage <- function(data,
     }
   coverage_pct <- if (n_env_cells > 0) (n_sampled_cells /
                                           n_env_cells) * 100 else 0
-  message(paste("Environmental space coverage:", round(coverage_pct, 2), "%"))
+  message(paste("Environmental space cover by WSc (n cells):", round(coverage_pct, 2), "%"))
 
   # Create environmental space plots
   message("Creating plots...")
@@ -294,9 +297,12 @@ calculate_env_coverage <- function(data,
   rarity_results <- NULL
   if (rarity_analysis && !is.null(env_space_ws) && n_sampled_cells > 0) {
     message("Performing rarity analysis...")
-    rarity_results <- perform_rarity_analysis(env_space_area, env_space_ws,
-                                                       pca_raster, pca_scores,
-                                                       well_surveyed_centroids)
+    rarity_results <- perform_rarity_analysis(area_freq = env_space_area,
+                                              ws_freq = env_space_ws,
+                                              pca_raster = pca_raster,
+                                              pca_values = pca_values,
+                                              ws_centroids = well_surveyed_centroids,
+                                              env_raster = env_raster)
   }
 
   # Save results
@@ -314,7 +320,9 @@ calculate_env_coverage <- function(data,
     rarity_results = rarity_results,
     pca_raster = pca_raster,
     variance_explained = var_explained,
-    output_dir = output_dir
+    output_dir = output_dir,
+    env_raster = env_raster,
+    env_space_ws_df = ws_df
   )
 
   saveRDS(results_list, "environmental_coverage_results.rds")
