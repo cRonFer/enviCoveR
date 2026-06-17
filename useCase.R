@@ -97,26 +97,73 @@ env_distance <- calculate_environmental_distance(
 # 6. Sampling feasibility (infrastructure)
 gaz <- list()
 
-gaz[[1]] <- vect('naturalEarth/roads_iberia.gpkg')
-crs(gaz[[1]]) <- crs_standard
+gaz[[1]] <- vect('data/naturalEarth/roads_iberia.gpkg')
 names(gaz)[[1]] <- 'Roads'
 
-gaz[[2]] <- vect('naturalEarth/populatedPlaces_iberia.gpkg')
+gaz[[2]] <- vect('data/naturalEarth/populatedPlaces_iberia.gpkg')
 names(gaz)[[2]] <- 'Populated_places'
-crs(gaz[[2]]) <- crs_standard
 
-gaz[[3]] <- vect('naturalEarth/urban_areas_iberia.gpkg')
-names(gaz)[[3]] <- 'urban_areas'
-crs(gaz[[3]]) <- crs_standard
+gaz[[3]] <- vect('data/naturalEarth/urban_areas_iberia.gpkg')
+names(gaz)[[3]] <- 'Urban_areas'
 
-roads_dist <- calc_distance_to_infrastructure(
-  infrastructure_layer = roads,
+
+infrast_names <- c('Roads','Populated_places','Urban_areas')
+WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
+completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
+completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
+
+dist_infrast <- calc_distance_to_infrastructure(
+  infrastructure_layers = gaz,
+  layer_names = infrast_names,
   study_area_pol = study_area,
-  layer_name = "roads",
-  dir_e = "dist_roads",
+  dir_e = 'infrastructure_analysis',
   resolution = 0.4,
-  cell_shape = "hexagon"
+  cell_shape = "hexagon",
+  ws_centroids = WS_centroids_sf,
+  completeness_estimators = completeness_estimators
 )
 
+accesibility <- merge(Populated_places$distances, st_drop_geometry(Urban_areas$distances),
+                                       by = 'cell_id', all = TRUE)
+accesibility <- merge(accesibility, st_drop_geometry(Roads$distances),
+                                       by = 'cell_id', all = TRUE)
+
+accesibility <- accesibility |>
+                    mutate(accesibility_sum = min_distance_norm +
+                             min_distance_norm.x +
+                             min_distance_norm.y)
+
+accesibility$accesibility_sum[is.na(accesibility$accesibility_sum)] <- 0
+
+accesibility <- merge(accesibility, st_drop_geometry(WS_centroids_sf),
+                      by = 'cell_id', all = TRUE)
+WSc <- accesibility %>%
+          select(c('cell_id', 'well_surveyedC')) %>%
+              filter(!is.na(well_surveyedC))
+
+# Map of normalized distance to infrastr.
+map_plot <- ggplot() +
+  geom_sf(data = study_area, fill = 'lightgrey', color = 'darkgrey') +
+  geom_sf(data = accesibility, aes(fill = accesibility_sum), color = "transparent") +
+  geom_sf(data = WSc, fill = "transparent",
+          color = "black", linewidth = 1) +
+  scale_fill_viridis_c(option = "plasma", name = "",
+                       direction = -1, alpha = 0.6) +
+  theme_minimal() +
+  labs(title = 'Min distance (std) to infrastructures') +
+  theme(plot.background = element_rect(fill = "white",
+                                       color = "transparent"),
+        plot.title = element_text(size = 16, face = "bold", hjust = 1.1),
+        axis.title = ggplot2::element_text(size = 12, face = "bold")) +
+
+  coord_sf(xlim = st_bbox(study_area)[c("xmin", "xmax")],
+           ylim = st_bbox(study_area)[c("ymin", "ymax")])
+
+
+ggsave('InfrastructureMinDistanceStd_Map.png', map_plot, dpi = 600,
+       width = 6, height = 5)
+
+geogdistance_est_accesibility <- geogdistance_est_accesibility[,c('cell_id','geometry', 'stdSum')]
+saveRDS(geogdistance_est_accesibility, 'layerGeogDistanceToInfrastr')
 
 

@@ -28,7 +28,6 @@
 #'   \item{completeness_map}{sf object with completeness values}
 #'   \item{completeness_std_map}{sf object with standardized completeness}
 #'   \item{well_surveyed_centroids}{sf object with centroids of well-surveyed cells}
-#'   \item{output_dir}{Path to output directory}
 #'
 #' @examples
 #' \dontrun{
@@ -42,18 +41,15 @@
 #' )
 #' }
 #'
-#' @importFrom dplyr filter mutate case_when rename all_of row_number
+#' @importFrom dplyr filter mutate case_when rename all_of row_number select bind_rows
 #' @importFrom data.table fwrite
-#' @importFrom sf st_transform st_intersection st_centroid st_coordinates st_drop_geometry
-#' @importFrom sf st_bbox st_as_sf
+#' @importFrom sf st_transform st_intersection st_centroid st_coordinates st_drop_geometry st_bbox st_as_sf
 #' @importFrom ggplot2 ggsave
 #' @importFrom gridExtra grid.arrange
 #' @importFrom KnowBR KnowBPolygon
-#' @importFrom utils read.csv
 #' @importFrom methods as
-#' @importFrom dplyr filter mutate case_when select bind_rows rename
 #' @importFrom stats na.omit
-#' #' @importFrom utils getFromNamespace
+#' @importFrom utils getFromNamespace read.csv
 #'
 
 #' @export

@@ -105,7 +105,7 @@ temporal_coverage <- function(data,
     grid <- sf::st_transform(grid, crs = crs)
   }
 
-  grid <- sf::st_intersection(grid, study_area_pol_crs)
+  grid <- sf::st_filter(grid, study_area_pol_crs)
   # Filter records with valid species and year
   data <- data[!is.na(data$Species) & !is.na(data$year), ]
 

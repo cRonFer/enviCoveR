@@ -76,7 +76,7 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf, study_area,
                        ggplot2::aes(fill = min_distance_km),
                        color = "transparent") +
       ggplot2::geom_sf(data = infrastructure_sf,
-                       color = "red",
+                       color = "grey30",
                        size = 0.5,
                        alpha = 0.7) +
       ggplot2::scale_fill_viridis_c(option = "plasma",
@@ -105,7 +105,7 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf, study_area,
                        ggplot2::aes(fill = min_distance_norm),
                        color = "transparent") +
       ggplot2::geom_sf(data = infrastructure_sf,
-                       color = "red",
+                       color = "grey30",
                        size = 0.5,
                        alpha = 0.7) +
       ggplot2::scale_fill_viridis_c(option = "plasma",
@@ -118,7 +118,7 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf, study_area,
       ggplot2::theme(
         plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
         plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5)
-      ) +
+      )+
       ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
                         ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
 
@@ -145,10 +145,9 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf, study_area,
       ggplot2::labs(title = paste("Cells Intersecting with", layer_name)) +
       ggplot2::theme(
         plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-        plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5)
-      ) +
-      ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
-                        ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
+        plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+        axis.text = ggplot2::element_text(size = 12, face = "bold")
+      )
 
     ggplot2::ggsave(paste0("Intersection_Status_", layer_name, "_Map.png"),
                     status_map, dpi = 600, width = 8, height = 6)

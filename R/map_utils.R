@@ -21,8 +21,7 @@
 #'                  title = "Priority Weight")
 #' }
 #'
-#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c theme_minimal
-#' @importFrom ggplot2 labs theme element_rect element_text coord_sf
+#' @importFrom ggplot2 geom_sf aes scale_fill_viridis_c theme_minimal labs theme element_rect element_text coord_sf
 map_std_variable <- function(study_area,
                              grid_var,
                              var,
@@ -73,8 +72,7 @@ map_std_variable <- function(study_area,
 #'
 #' @keywords internal @noRd
 #'
-#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c scale_alpha_continuous
-#' @importFrom ggplot2 theme_minimal labs theme element_rect element_text coord_sf
+#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c scale_alpha_continuous theme_minimal labs theme element_rect element_text coord_sf
 map_bivariate <- function(grid_var,
                           study_area,
                           grid_WS = NULL,
@@ -111,20 +109,8 @@ map_bivariate <- function(grid_var,
   return(p)
 }
 
-#' Create all distance-related maps
-#'
-#' Internal function to generate and save multiple maps for distance analysis.
-#'
-#' @param estNO_WS sf object with non-well-surveyed cells
-#' @param est_WS sf object with well-surveyed cells
-#' @param study_area_pol sf polygon of study area
-#' @keywords internal
-#' @noRd
-#'
-#' @importFrom ggplot2 ggsave
-#'
-#'
-#' #' Create bivariate map with 3x3 classes
+
+#' Create bivariate map with 3x3 classes
 #'
 #' Generates a bivariate map combining two variables using the biscale package.
 #' The map shows 3x3 classes where darker colors indicate higher values
@@ -147,8 +133,7 @@ map_bivariate <- function(grid_var,
 #' @keywords internal
 #' @noRd
 #'
-#' @importFrom ggplot2 ggplot geom_sf aes theme_minimal labs theme
-#' @importFrom ggplot2 element_rect element_text coord_sf ggsave
+#' @importFrom ggplot2 ggplot geom_sf aes theme_minimal labs theme element_rect element_text coord_sf ggsave
 #' @importFrom dplyr mutate select
 #' @importFrom rlang sym
 map_bivariate_3x3 <- function(grid_var,
@@ -306,7 +291,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
       x_var = complet_inv,
       y_var = min_distance_norm,
       grid_WS = est_WS,
-      title = "Bivariate Map: Completeness Gap vs Accessibility Gap",
+      title = "Bivariate Map: Ignorance vs Distance to WSc",
       xlab = "ignorance score",
       ylab = "remoteness",
       palette = "DkViolet"
