@@ -83,6 +83,18 @@ climatic <- calculate_env_coverage(
   rarity_analysis = TRUE
 )
 
+# Summary of environmental coverage results
+print(climatic$env_space_stats)
+'List of three SpatRaster objects representing:'
+"- area: Environmental space frequency for the entire study area"
+"- occurrences: Environmental space frequency occupied by occurrence records"
+"- well_surveyed: Environmental space frequency occupied by well-surveyed cells"
+
+print(paste(climatic$schoener_d,
+"schoener_d: Numeric value (0-1) measuring overlap between environmental distribution",
+"of study area vs. well-surveyed cells", climatic$p_value,
+"if p < 0.05 environmental bias in well-surveyed cells"))
+
 # 5. Environmental distance
 env_distance <- calculate_environmental_distance(
   pca_raster = env_raster,

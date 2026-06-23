@@ -70,7 +70,8 @@ perform_rarity_analysis <- function(area_freq = env_space_area,
                         ws_centroids = ws_centroids,
                         area_rarity_f = area_rarity,
                         sampled_rarity_f = sampled_rarity,
-                        env_raster = env_raster)
+                        env_raster = env_raster,
+                        pca_values =pca_values)
 
     results <- list(
       rarity_raster = rarity_raster,
@@ -79,7 +80,7 @@ perform_rarity_analysis <- function(area_freq = env_space_area,
         statistic = ks_test$statistic,
         p_value = ks_test$p.value
       ),
-      mean_rarity_area = mean(area_rarity_f, na.rm = TRUE),
+      mean_rarity_area = mean(area_rarity, na.rm = TRUE),
       mean_rarity_sampled = mean(sampled_rarity, na.rm = TRUE)
     )
   } else {
@@ -110,7 +111,7 @@ create_rarity_plots <- function(rarity_raster,
                                 ws_centroids,
                                 area_rarity_f,
                                 sampled_rarity_f,
-
+                                pca_values =pca_values,
                                 env_raster = env_raster
                                 ) {
 

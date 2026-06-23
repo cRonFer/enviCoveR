@@ -120,6 +120,6 @@ create_env_space_plots <- function(area_freq, occ_freq, ws_freq,
     bottom = grid::textGrob(title_x, vjust = 0, hjust = 0.7,
                             gp = grid::gpar(fontsize = 14, fontface = "bold")))
 
-  ggplot2::ggsave("environmental_space_plotFIG2.png", p_grid,
+  ggplot2::ggsave("environmental_space_plot.png", p_grid,
                   width = 8, height = 8, dpi = 600)
 }

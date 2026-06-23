@@ -84,13 +84,13 @@ calculate_multaxis_pca <- function(env_wd,
   # Standardize and prepare for PCA
   message("Standardizing environmental variables...")
   env_values <- as.data.frame(terra::values(env_raster))
-
+  complete_cases <- stats::complete.cases(env_values)
   # Standardize
-  env_values_std <- apply(env_values, 2, function(x) {
+  env_values_clean <- env_values[complete_cases, ]
+
+  env_values_std <- apply(env_values_clean, 2, function(x) {
     (x - mean(x, na.rm = TRUE)) / stats::sd(x, na.rm = TRUE)
   })
-  env_values_std_nona <- apply(is.na(env_values_std), 1, any)
-  env_values_std <- as.data.frame(env_values_std[!env_values_std_nona, ])
 
   # Add small random noise to avoid singularity
   set.seed(123)
@@ -105,6 +105,29 @@ calculate_multaxis_pca <- function(env_wd,
                                  nfactors = noaxis,
                                  rotate = "varimax",
                                  scores = TRUE)
+  # Perform broken-stick analysis
+  eigenvalues <- pca_result$values
+  bs_results <- broken_stick_analysis(eigenvalues)
+  # Print broken-stick results
+  message("\n========== BROKEN-STICK ANALYSIS ==========")
+  message("Observed vs Expected Variance (%):")
+  for (i in 1:length(eigenvalues)) {
+    status <- if (bs_results$significant[i]) "SIGNIFICANT" else "non-significant"
+    message(sprintf("  PC%d: observed = %.2f%%, expected = %.2f%% -> %s",
+                    i,
+                    bs_results$observed_prop[i],
+                    bs_results$expected_prop[i],
+                    status))
+  }
+  message(sprintf("\nNumber of significant axes: %d", bs_results$n_significant))
+  if (bs_results$n_significant >= 2) {
+    message("PC1 and PC2 are both significant (recommended for environmental space)")
+  } else if (bs_results$pc1_significant && !bs_results$pc2_significant) {
+    message("Only PC1 is significant. Consider using PC1 for environmental space")
+  } else {
+    message("No axes are significant. Consider reviewing the data or variables")
+  }
+  message("============================================\n")
 
   # Create PCA raster
   message("Creating PCA raster layers...")
@@ -212,14 +235,18 @@ calculate_multaxis_pca <- function(env_wd,
 
     # Create map
     pca_map <- ggplot2::ggplot() +
-      ggplot2::geom_sf(data = study_area_pol, fill = "lightgrey", color = "darkgrey", linewidth = 0.3) +
-      ggplot2::geom_raster(data = pca_df, ggplot2::aes(x = x, y = y, fill = value)) +
+      ggplot2::geom_sf(data = study_area_pol, fill = "lightgrey",
+                       color = "darkgrey", linewidth = 0.3) +
+      ggplot2::geom_raster(data = pca_df, ggplot2::aes(x = x, y = y,
+                                                       fill = value)) +
       ggplot2::scale_fill_viridis_c(option = "plasma",
                                     name = paste0("PC", i, " score"),
                                     direction = -1,
                                     alpha = 0.8) +
       ggplot2::theme_minimal() +
-      ggplot2::labs(title = paste0("Principal Component ", i, " (", round(var_explained[i] * 100, 1), "% of variance)")) +
+      ggplot2::labs(title = paste0("Principal Component ", i,
+                                   " (", round(var_explained[i] * 100, 1),
+                                   "% of variance)")) +
       ggplot2::theme(
         plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
         plot.title = ggplot2::element_text(size = 14, face = "bold", hjust = 0.5),
@@ -253,8 +280,49 @@ calculate_multaxis_pca <- function(env_wd,
     pca_raster = pca_raster,
     env_space = env_space,
     variance_explained = var_explained,
+    broken_stick = bs_results,
     output_dir = output_dir
   )
 
   return(invisible(results))
+}
+
+#' Broken-stick model for PCA axis selection
+#'
+#' Internal function to calculate broken-stick expected variances
+#' and determine significant PCA axes.
+#'
+#' @param eigenvalues Numeric vector of eigenvalues from PCA
+#' @return List with expected broken-stick values and number of significant axes
+#' @keywords internal
+#' @noRd
+broken_stick_analysis <- function(eigenvalues) {
+  n <- length(eigenvalues)
+  total_var <- sum(eigenvalues)
+  observed_prop <- eigenvalues / total_var * 100
+
+  # Calculate broken-stick expected proportions
+  # Formula: expected_k = (1/n) * sum_{i=k}^{n} (1/i)
+  expected <- numeric(n)
+  for (k in 1:n) {
+    expected[k] <- (1 / n) * sum(1 / (k:n))
+  }
+  expected_prop <- expected * 100
+
+  # Determine significant axes (where observed > expected)
+  significant <- observed_prop > expected_prop
+  n_significant <- sum(significant)
+
+  # Also identify if PC1 and PC2 are significant
+  pc1_significant <- significant[1]
+  pc2_significant <- if (n >= 2) significant[2] else FALSE
+
+  return(list(
+    expected_prop = expected_prop,
+    observed_prop = observed_prop,
+    n_significant = n_significant,
+    significant = significant,
+    pc1_significant = pc1_significant,
+    pc2_significant = pc2_significant
+  ))
 }

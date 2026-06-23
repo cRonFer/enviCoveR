@@ -218,7 +218,7 @@ inventory_completeness <- function(data,
     sf::st_transform(crs) |>
     dplyr::mutate(complet_std = ifelse(is.na(complet_std), 0, complet_std))
 
-  compSTD_shp <- sf::st_intersection(compSTD_shp, study_area_pol)
+  compSTD_shp <- sf::st_filter(compSTD_shp, study_area_pol)
 
   # Filter cells with data
   comp_shp <- comp_shp |>

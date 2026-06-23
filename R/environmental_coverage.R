@@ -305,6 +305,13 @@ calculate_env_coverage <- function(data,
                                               env_raster = env_raster)
   }
 
+  ws_df <- NULL
+  if (!is.null(env_space_ws)) {
+    ws_df <- as.data.frame(env_space_ws, xy = TRUE)
+    names(ws_df)[3] <- "freq"
+    ws_df <- ws_df[!is.na(ws_df$freq), ]
+  }
+
   # Save results
   results_list <- list(
     env_space_stats = list(
