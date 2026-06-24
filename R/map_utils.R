@@ -1,309 +1,41 @@
-#' Create standardized variable map
-#'
-#' Generates a map showing a single variable across grid cells.
-#'
-#' @param study_area sf polygon of the study area
-#' @param grid_var sf object with variable to plot
-#' @param var Variable name (unquoted) to map
-#' @param grid_WS sf object with well-surveyed cells (optional)
-#' @param title Character. Plot title
-#'
-#' @return A ggplot object
-#'
-#' @keywords internal @noRd
-#'
-#' @examples
-#' \dontrun{
-#' map_std_variable(study_area = study_area,
-#'                  grid_var = distance_data,
-#'                  var = weight_compl,
-#'                  grid_WS = ws_cells,
-#'                  title = "Priority Weight")
-#' }
-#'
-#' @importFrom ggplot2 geom_sf aes scale_fill_viridis_c theme_minimal labs theme element_rect element_text coord_sf
-map_std_variable <- function(study_area,
-                             grid_var,
-                             var,
-                             grid_WS = NULL,
-                             title = NULL) {
-
-  p <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
-    ggplot2::geom_sf(data = grid_var,
-                     ggplot2::aes(fill = {{ var }}),
-                     color = "transparent") +
-    ggplot2::scale_fill_viridis_c(option = "plasma",
-                                  name = "",
-                                  direction = -1,
-                                  alpha = 0.6) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = title) +
-    ggplot2::theme(
-      plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 1.1)
-    ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
-
-  # Add WS cells outline if provided
-  if (!is.null(grid_WS) && nrow(grid_WS) > 0) {
-    p <- p + ggplot2::geom_sf(data = grid_WS,
-                              color = "black",
-                              fill = "transparent",
-                              linewidth = 1)
-  }
-
-  return(p)
-}
-
-#' Create bivariate map
-#'
-#' Generates a bivariate map combining two variables with alpha transparency.
-#'
-#' @param grid_var sf object with variables to plot
-#' @param study_area sf polygon of the study area
-#' @param grid_WS sf object with well-surveyed cells (optional)
-#' @param var1 First variable (fill color)
-#' @param var2 Second variable (alpha transparency)
-#' @param title Character. Plot title
-#'
-#' @return A ggplot object
-#'
-#' @keywords internal @noRd
-#'
-#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c scale_alpha_continuous theme_minimal labs theme element_rect element_text coord_sf
-map_bivariate <- function(grid_var,
-                          study_area,
-                          grid_WS = NULL,
-                          var1 = NULL,
-                          var2 = NULL,
-                          title = NULL) {
-
-  p <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
-    ggplot2::geom_sf(data = grid_var,
-                     ggplot2::aes(fill = {{ var1 }}, alpha = {{ var2 }}),
-                     color = "transparent") +
-    ggplot2::scale_fill_viridis_c(option = "plasma",
-                                  name = "",
-                                  direction = -1) +
-    # ggplot2::scale_alpha_continuous(name = "", range = c(0.2, 0.8)) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = title) +
-    ggplot2::theme(
-      plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 1.1)
-    ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
-
-  # Add WS cells outline if provided
-  if (!is.null(grid_WS) && nrow(grid_WS) > 0) {
-    p <- p + ggplot2::geom_sf(data = grid_WS,
-                              color = "black",
-                              fill = "transparent",
-                              linewidth = 1)
-  }
-
-  return(p)
-}
-
-
-#' Create bivariate map with 3x3 classes
-#'
-#' Generates a bivariate map combining two variables using the biscale package.
-#' The map shows 3x3 classes where darker colors indicate higher values
-#' for both variables.
-#'
-#' @param grid_var sf object with variables to plot
-#' @param study_area sf polygon of the study area
-#' @param x_var Variable name for x-axis (e.g., complet_inv)
-#' @param y_var Variable name for y-axis (e.g., min_distance_norm)
-#' @param grid_WS sf object with well-surveyed cells (optional)
-#' @param title Character. Plot title
-#' @param xlab Character. Label for x-axis (default: "Inverse Completeness")
-#' @param ylab Character. Label for y-axis (default: "Standardized Distance")
-#' @param palette Character. Color palette for bivariate map (default: "DkViolet")
-#'                 Options: "DkViolet", "GrPink", "Mint", "PurpleGr", "BlueYl"
-#'
-#' @return A list containing:
-#'   \item{map}{ggplot object with bivariate map}
-#'   \item{legend}{ggplot object with legend}
-#' @keywords internal
-#' @noRd
-#'
-#' @importFrom ggplot2 ggplot geom_sf aes theme_minimal labs theme element_rect element_text coord_sf ggsave
-#' @importFrom dplyr mutate select
-#' @importFrom rlang sym
-map_bivariate_3x3 <- function(grid_var,
-                              study_area,
-                              x_var,
-                              y_var,
-                              grid_WS = NULL,
-                              title = NULL,
-                              xlab = "Ignorance score",
-                              ylab = "Stand. Geog. Distance",
-                              palette = "DkViolet") {
-
-
-  # Create a copy with simplified names for biscale
-  plot_data <- grid_var
-  plot_data$x_var <- plot_data[[deparse(substitute(x_var))]]
-  plot_data$y_var <- plot_data[[deparse(substitute(y_var))]]
-
-  # Remove NA values
-  plot_data <- plot_data[!is.na(plot_data$x_var) & !is.na(plot_data$y_var), ]
-
-  if (length(unique(plot_data$x_var)) < 10) {
-    set.seed(123)
-    plot_data$x_var <- plot_data$x_var + runif(nrow(plot_data), 0, 1e-6)
-  }
-  if (length(unique(plot_data$y_var)) < 10) {
-    set.seed(456)
-    plot_data$y_var <- plot_data$y_var + runif(nrow(plot_data), 0, 1e-6)
-  }
-
-  # Create 3x3 classes
-  bi_class_data <- NULL
-
-  # Try quantile method first
-  bi_class_data <- tryCatch({
-    biscale::bi_class(
-      plot_data,
-      x = x_var,
-      y = y_var,
-      style = "quantile",
-      dim = 3
-    )
-  }, error = function(e) {
-    message("Quantile method failed, using 'equal' style instead")
-    biscale::bi_class(
-      plot_data,
-      x = x_var,
-      y = y_var,
-      style = "equal",
-      dim = 3
-    )
-  })
-
-  # Check if bi_class_data was created
-  if (is.null(bi_class_data) || nrow(bi_class_data) == 0) {
-    stop("Failed to create bivariate classes")
-  }
-
-  # Create bivariate map
-  bivariate_map <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "lightgrey",
-                     color = "darkgrey",
-                     linewidth = 0.3) +
-    ggplot2::geom_sf(data = bi_class_data,
-                     ggplot2::aes(fill = bi_class),
-                     color = NA, size = 0) +
-    biscale::bi_scale_fill(pal = palette, dim = 3) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = title) +
-    ggplot2::theme(
-      plot.background = ggplot2::element_rect(fill = "white",
-                                              color = "transparent"),
-      plot.title = ggplot2::element_text(size = 14, face = "bold", hjust = 0.5),
-      legend.position = "none"
-    ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
-
-  # Add WS cells outline if provided
-  if (!is.null(grid_WS) && nrow(grid_WS) > 0) {
-    bivariate_map <- bivariate_map +
-      ggplot2::geom_sf(data = grid_WS,
-                       color = "black",
-                       fill = "transparent",
-                       linewidth = 0.5)
-  }
-
-  # Create legend
-  legend <- biscale::bi_legend(pal = palette,
-                               dim = 3,
-                               xlab = xlab,
-                               ylab = ylab,
-                               size = 10)
-
-  return(list(map = bivariate_map, legend = legend))
-}
-
 
 create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
 
   # Map of priority weight (Distance × Inverse completeness)
-  map_plot <- map_std_variable(study_area = study_area_pol,
-                               grid_var = estNO_WS,
+  map_plot <- plot_std_variable(data = estNO_WS,
+                                study_area = study_area_pol,
                                var = weight_compl,
-                               grid_WS = est_WS,
-                               title = "Priority Weight: Distance x (1-Completeness)")
-  ggplot2::ggsave("PriorityWeight_Map.png", map_plot, dpi = 500,
-                  width = 8, height = 8)
+                               ws_cells = est_WS,
+                               title = "Priority Weight: Distance x (1-Completeness)",
+                                fill_name = "Priority",
+                                save_path = "PriorityWeight_Map.png")
 
-  # Map of geographic distance (km)
-  # map_plot <- map_std_variable(study_area = study_area_pol,
-  #                              grid_var = estNO_WS,
-  #                              var = min_distance_km,
-  #                              grid_WS = est_WS,
-  #                              title = "Geographic Distance to WS cells (km)")
-  # ggplot2::ggsave("GeographicalDistance_Map.png", map_plot, dpi = 500,
-  #                 width = 6, height = 8)
 
   # Map of normalized distance
-  map_plot <- map_std_variable(study_area = study_area_pol,
-                               grid_var = estNO_WS,
-                               var = min_distance_norm,
-                               grid_WS = est_WS,
-                               title = "Std. Geographic Distance")
-  ggplot2::ggsave("MinGeogDistanceStd_Map.png", map_plot, dpi = 500,
-                  width = 8, height = 8)
+  plot_std_variable(
+    data = estNO_WS,
+    study_area = study_area_pol,
+    var = min_distance_norm,
+    ws_cells = est_WS,
+    title = "Standardized Geographic Distance",
+    fill_name = "Distance",
+    save_path = "MinGeogDistanceStd_Map.png"
+  )
 
-  # Map of inverse completeness
-  # map_plot <- map_std_variable(study_area = study_area_pol,
-  #                              grid_var = estNO_WS,
-  #                              var = complet_inv,
-  #                              grid_WS = est_WS,
-  #                              title = "Priority by Completeness (1-Std)")
-  # ggplot2::ggsave("CompletenessInverse_Map.png", map_plot, dpi = 500,
-  #                 width = 6, height = 8)
 
-  # Bivariate map (optional)
-  #   if ("weight_compl" %in% names(estNO_WS) && "complet_inv" %in% names(estNO_WS)) {
-  #     bivariate_map <- map_bivariate(grid_var = estNO_WS,
-  #                                    study_area = study_area_pol,
-  #                                    grid_WS = est_WS,
-  #                                    var1 = complet_inv,
-  #                                    var2 = weight_compl,
-  #                                    title = "")
-  #     ggplot2::ggsave("Bivariate_Map.png", bivariate_map, dpi = 500,
-  #                     width = 6, height = 8)
-  #   }
-  # }
   if ("complet_inv" %in% names(estNO_WS) && "min_distance_norm" %in% names(estNO_WS)) {
-
-    # Create bivariate map with 3x3 classes
-    biv_result <- map_bivariate_3x3(
-      grid_var = estNO_WS,
+    create_bivariate_3x3(
+      data = estNO_WS,
       study_area = study_area_pol,
       x_var = complet_inv,
       y_var = min_distance_norm,
-      grid_WS = est_WS,
+      ws_cells = est_WS,
       title = "Bivariate Map: Ignorance vs Distance to WSc",
-      xlab = "ignorance score",
-      ylab = "remoteness",
-      palette = "DkViolet"
+      xlab = "Ignorance score",
+      ylab = "Remoteness",
+      palette = "DkViolet",
+      save_prefix = "Bivariate_Map_distance_vs_ignorance"
     )
-
-    # Save bivariate map
-    ggplot2::ggsave("Bivariate_Map_3x3.png", biv_result$map, dpi = 600,
-                    width = 8, height = 8)
-
-    # Save legend separately
-    ggplot2::ggsave("Bivariate_Legend.png", biv_result$legend, dpi = 600,
-                    width = 4, height = 4)
   }
 }
 #' Plot completeness thresholds
@@ -350,89 +82,268 @@ threshold_plot <- function(est, var, x, xtitle, y) {
   return(p)
 }
 
-#' Create completeness map
+#' Create completeness map (universal)
 #'
-#' Generates a spatial map showing inventory completeness across grid cells.
+#' Generates a spatial map showing inventory completeness values across grid cells.
+#' Works for both raw (0-100) and standardized (0-1) completeness scales.
 #'
 #' @param study_area_pol sf polygon of the study area
-#' @param comp_shp sf object with completeness values (must have Completeness column)
-#' @param estWS sf object with well-surveyed cells
+#' @param comp_shp sf object with completeness values
+#' @param var Character or symbol. Column name with completeness values
+#' @param estWS sf object with well-surveyed cells (optional)
 #' @param title Character. Plot title
+#' @param limits Numeric vector of length 2. Limits for fill scale (default: c(0, 100))
+#' @param fill_name Character. Name for fill legend (default: "Completeness")
 #'
 #' @return A ggplot object
-#'
-#' @keywords internal @noRd
+#' @keywords internal
+#' @noRd
 #'
 #' @examples
 #' \dontrun{
-#' complt_plotMap(study_area_pol = study_area,
-#'                comp_shp = completeness_data,
-#'                estWS = well_surveyed,
-#'                title = "Inventory Completeness")
+#' # Raw completeness (0-100)
+#' complt_plot(study_area_pol, comp_shp, Completeness, estWS, "Inventory Completeness")
+#'
+#' # Standardized completeness (0-1)
+#' complt_plot(study_area_pol, compSTD_shp, complet_std, estWS, "Std. Completeness", limits = c(0, 1))
 #' }
-complt_plotMap <- function(study_area_pol, comp_shp, estWS, title) {
+#'
+#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c theme_minimal
+#' @importFrom ggplot2 labs theme element_rect element_text coord_sf
+complt_plot <- function(study_area_pol,
+                        comp_shp,
+                        var,
+                        estWS = NULL,
+                        title = NULL,
+                        limits = c(0, 100),
+                        fill_name = "Completeness") {
 
-  ggplot2::ggplot() +
+  p <- ggplot2::ggplot() +
     ggplot2::geom_sf(data = study_area_pol, fill = "lightgrey", color = "darkgrey") +
     ggplot2::geom_sf(data = comp_shp,
-                     ggplot2::aes(fill = Completeness),
+                     ggplot2::aes(fill = {{ var }}),
                      color = "transparent") +
-    ggplot2::geom_sf(data = estWS, fill = "transparent", color = "black",
-                     linewidth = 1) +
-    ggplot2::scale_fill_viridis_c(limits = c(0, 100),
+    ggplot2::scale_fill_viridis_c(limits = limits,
                                   option = "plasma",
-                                  name = "",
+                                  name = fill_name,
                                   direction = -1,
-                                  alpha = 0.6) +
+                                  alpha = 0.6,
+                                  na.value = "transparent") +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = title) +
     ggplot2::theme(
       plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 1.1)
+      plot.title = ggplot2::element_text(size = 60, face = "bold", hjust = 0.5),
+      legend.position = "right",
+      legend.title = ggplot2::element_text(size = 54, face = "bold"),
+      legend.text = ggplot2::element_text(size = 52),
+      axis.title = ggplot2::element_text(size = 56, face = "bold"),
+      axis.text = ggplot2::element_text(size = 54, face = "bold")
     ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(comp_shp)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(comp_shp)[c("ymin", "ymax")])
+    ggplot2::coord_sf(xlim = sf::st_bbox(study_area_pol)[c("xmin", "xmax")],
+                      ylim = sf::st_bbox(study_area_pol)[c("ymin", "ymax")])
+
+  # Add WS cells outline if provided
+  if (!is.null(estWS) && nrow(estWS) > 0) {
+    p <- p + ggplot2::geom_sf(data = estWS,
+                              color = "black",
+                              fill = "transparent",
+                              linewidth = 1)
+  }
+
+  return(p)
 }
 
-#' Create standardized completeness map
+#' Create bivariate map with 3x3 classes (universal)
 #'
-#' Generates a spatial map showing standardized (0-1 scale) inventory completeness.
+#' Creates a 3x3 bivariate map using the biscale package.
+#' Can be used for any pair of variables.
 #'
-#' @param study_area_pol sf polygon of the study area
-#' @param compSTD_shp sf object with standardized completeness (complet_std column)
-#' @param estWS sf object with well-surveyed cells
+#' @param data sf object with variables to plot
+#' @param study_area sf polygon of the study area
+#' @param x_var Variable name for x-axis (unquoted)
+#' @param y_var Variable name for y-axis (unquoted)
+#' @param ws_cells sf object with well-surveyed cells (optional)
 #' @param title Character. Plot title
+#' @param xlab Character. Label for x-axis
+#' @param ylab Character. Label for y-axis
+#' @param palette Character. Color palette (default: "DkViolet")
+#' @param save_prefix Character. Prefix for output filenames (default: NULL, no save)
+#' @param dpi Numeric. Resolution for saved plots (default: 600)
+#'
+#' @return A list containing map and legend (ggplot objects)
+#' @keywords internal
+#' @noRd
+#'
+#' @importFrom ggplot2 ggplot geom_sf aes theme_minimal labs theme element_rect element_text coord_sf
+#' @importFrom dplyr mutate select
+create_bivariate_3x3 <- function(data,
+                                 study_area,
+                                 x_var,
+                                 y_var,
+                                 ws_cells = NULL,
+                                 title = NULL,
+                                 xlab = NULL,
+                                 ylab = NULL,
+                                 palette = "DkViolet",
+                                 save_prefix = NULL,
+                                 dpi = 600) {
+
+  # Create a copy with simplified names
+  plot_data <- data
+  plot_data$x_var <- plot_data[[deparse(substitute(x_var))]]
+  plot_data$y_var <- plot_data[[deparse(substitute(y_var))]]
+
+  # Remove NA values
+  plot_data <- plot_data[!is.na(plot_data$x_var) & !is.na(plot_data$y_var), ]
+
+  # Add small noise if too few unique values
+  if (length(unique(plot_data$x_var)) < 10) {
+    set.seed(123)
+    plot_data$x_var <- plot_data$x_var + stats::runif(nrow(plot_data), 0, 1e-6)
+  }
+  if (length(unique(plot_data$y_var)) < 10) {
+    set.seed(456)
+    plot_data$y_var <- plot_data$y_var + stats::runif(nrow(plot_data), 0, 1e-6)
+  }
+
+  # Create 3x3 classes
+  bi_class_data <- tryCatch({
+    biscale::bi_class(
+      plot_data,
+      x = x_var,
+      y = y_var,
+      style = "quantile",
+      dim = 3
+    )
+  }, error = function(e) {
+    message("Quantile method failed, using 'equal' style instead")
+    biscale::bi_class(
+      plot_data,
+      x = x_var,
+      y = y_var,
+      style = "equal",
+      dim = 3
+    )
+  })
+
+  if (is.null(bi_class_data) || nrow(bi_class_data) == 0) {
+    stop("Failed to create bivariate classes")
+  }
+
+  # Set default labels if not provided
+  if (is.null(xlab)) xlab <- deparse(substitute(x_var))
+  if (is.null(ylab)) ylab <- deparse(substitute(y_var))
+
+  # Create map
+  bivariate_map <- ggplot2::ggplot() +
+    ggplot2::geom_sf(data = study_area, fill = "lightgrey",
+                     color = "darkgrey", linewidth = 0.3) +
+    ggplot2::geom_sf(data = bi_class_data,
+                     ggplot2::aes(fill = bi_class),
+                     color = NA, size = 0) +
+    biscale::bi_scale_fill(pal = palette, dim = 3) +
+    ggplot2::theme_minimal() +
+    ggplot2::labs(title = title) +
+    ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
+      plot.title = ggplot2::element_text(size = 60, face = "bold", hjust = 0.5),
+      legend.title = ggplot2::element_text(size = 54, face = "bold"),
+      legend.text = ggplot2::element_text(size = 52),
+      axis.title = ggplot2::element_text(size = 56, face = "bold"),
+      axis.text = ggplot2::element_text(size = 54, face = "bold"),
+      legend.position = "none"
+    ) +
+    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
+                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
+
+  # Add WS cells outline if provided
+  if (!is.null(ws_cells) && nrow(ws_cells) > 0) {
+    bivariate_map <- bivariate_map +
+      ggplot2::geom_sf(data = ws_cells,
+                       color = "black",
+                       fill = "transparent",
+                       linewidth = 0.5)
+  }
+
+  # Create legend
+  legend <- biscale::bi_legend(pal = palette,
+                               dim = 3,
+                               xlab = xlab,
+                               ylab = ylab,
+                               size = 10)
+
+  # Save if prefix provided
+  if (!is.null(save_prefix)) {
+    ggplot2::ggsave(paste0(save_prefix, "_Map.png"),
+                    bivariate_map, dpi = dpi, width = 8, height = 8)
+    ggplot2::ggsave(paste0(save_prefix, "_Legend.png"),
+                    legend, dpi = dpi, width = 4, height = 4)
+    message(paste("Bivariate map saved as:", save_prefix, "_Map.png"))
+  }
+
+  return(list(map = bivariate_map, legend = legend))
+}
+
+
+#' Create standardized variable map (universal)
+#'
+#' @param data sf object with variable to plot
+#' @param study_area sf polygon of the study area
+#' @param var Variable name (unquoted) to map
+#' @param ws_cells sf object with well-surveyed cells (optional)
+#' @param title Character. Plot title
+#' @param fill_name Character. Name for fill legend (default: "")
+#' @param palette Character. Viridis palette option (default: "plasma")
+#' @param save_path Character. Path to save plot (default: NULL, no save)
+#' @param dpi Numeric. Resolution for saved plots (default: 600)
 #'
 #' @return A ggplot object
+#' @keywords internal
+#' @noRd
 #'
-#' @keywords internal @noRd
-#'
-#' @examples
-#' \dontrun{
-#' complt_plotMapSTD(study_area_pol = study_area,
-#'                   compSTD_shp = completeness_std_data,
-#'                   estWS = well_surveyed,
-#'                   title = "Standardized Completeness")
-#' }
-complt_plotMapSTD <- function(study_area_pol, compSTD_shp, estWS, title) {
+#' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c theme_minimal
+#' @importFrom ggplot2 labs theme element_rect element_text coord_sf
+plot_std_variable <- function(data,
+                              study_area,
+                              var,
+                              ws_cells = NULL,
+                              title = NULL,
+                              fill_name = "",
+                              palette = "plasma",
+                              save_path = NULL,
+                              dpi = 600) {
 
-  ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area_pol, fill = "lightgrey", color = "darkgrey") +
-    ggplot2::geom_sf(data = compSTD_shp,
-                     ggplot2::aes(fill = complet_std),
+  p <- ggplot2::ggplot() +
+    ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
+    ggplot2::geom_sf(data = data,
+                     ggplot2::aes(fill = {{ var }}),
                      color = "transparent") +
-    ggplot2::geom_sf(data = estWS, fill = "transparent", color = "black", linewidth = 1) +
-    ggplot2::scale_fill_viridis_c(limits = c(0, 1),
-                                  option = "plasma",
-                                  name = "",
+    ggplot2::scale_fill_viridis_c(option = palette,
+                                  name = fill_name,
                                   direction = -1,
                                   alpha = 0.6) +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = title) +
     ggplot2::theme(
       plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 1.1)
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5)
     ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(compSTD_shp)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(compSTD_shp)[c("ymin", "ymax")])
+    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
+                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
+
+  # Add WS cells outline if provided
+  if (!is.null(ws_cells) && nrow(ws_cells) > 0) {
+    p <- p + ggplot2::geom_sf(data = ws_cells,
+                              color = "black",
+                              fill = "transparent",
+                              linewidth = 1)
+  }
+
+  # Save if path provided
+  if (!is.null(save_path)) {
+    ggplot2::ggsave(save_path, p, dpi = dpi, width = 8, height = 8)
+  }
+
+  return(p)
 }

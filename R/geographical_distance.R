@@ -18,7 +18,6 @@
 #'   \item{distances}{sf object with distance and weight metrics for non-WS cells}
 #'   \item{well_surveyed_cells}{sf object with WS cells}
 #'   \item{all_cells}{Combined sf object with all cells}
-#'   \item{output_dir}{Path to output directory}
 #'
 #' @examples
 #' \dontrun{
@@ -152,8 +151,8 @@ calc_geographical_distance <- function(estimators,
                                     "weight_compl", "geometry")))
 
     # Create and save maps
-    estNO_WS <- sf::st_intersection(estNO_WS, study_area_pol_crs)
-    est_WS <- sf::st_intersection(est_WS, study_area_pol_crs)
+    estNO_WS <- sf::st_filter(estNO_WS, study_area_pol_crs)
+    est_WS <- sf::st_filter(est_WS, study_area_pol_crs)
     create_distance_maps(estNO_WS, est_WS, study_area_pol_crs)
 
     message(paste("Analysis complete. Processed", nrow(estNO_WS), "non-WS cells"))
@@ -171,12 +170,7 @@ calc_geographical_distance <- function(estimators,
   results_list <- list(
     distances = estNO_WS_selected,
     well_surveyed_cells = est_WS,
-    all_cells = est_all,
-    output_dir = output_dir,
-    parameters = list(
-      resolution = resolution,
-      cell_shape = cell_shape
-    )
+    all_cells = est_all
   )
 
   # Save results

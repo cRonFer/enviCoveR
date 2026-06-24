@@ -64,7 +64,8 @@ normalize_distances <- function(data, distance_col = "min_distance_km") {
 #'
 #' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c theme_minimal
 #' @importFrom ggplot2 labs theme element_rect element_text coord_sf ggsave
-create_infrastructure_maps <- function(all_cells, infrastructure_sf, study_area, layer_name) {
+create_infrastructure_maps <- function(all_cells, infrastructure_sf,
+                                       study_area, layer_name) {
 
   # Map of raw distances (if available)
   if ("min_distance_km" %in% names(all_cells) && any(!is.na(all_cells$min_distance_km))) {

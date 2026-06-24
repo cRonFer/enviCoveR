@@ -7,7 +7,7 @@ utils::globalVariables(c(
   ".", "cell_id", "geometry", "PC1", "PC2",
   "Completeness", "complet_std", "complet_inv",
   "Records", "Ratio", "Slope", "year", "year_median",
-  "year_q1", "year_q3", "year_iqr", "year_standardized",
+  "year_iqr", "year_standardized",
   "min_distance_km", "min_distance_norm", "weight_compl",
   "x", "y", "distance", "env_distance", "scaled",
   "after_stat", "Variance", "Component", "x_var",

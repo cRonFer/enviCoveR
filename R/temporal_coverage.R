@@ -25,7 +25,6 @@
 #'   \item{temporal_estimators}{sf object with temporal statistics per cell}
 #'   \item{well_surveyed_cells}{sf object with WS cells}
 #'   \item{standardized_coverage}{sf object with standardized temporal coverage}
-#'   \item{output_dir}{Path to output directory}
 #'
 #' @examples
 #' \dontrun{
@@ -173,14 +172,9 @@ temporal_coverage <- function(data,
   results <- list(
     temporal_estimators = grid_temp,
     well_surveyed_cells = est_WS,
-    standardized_coverage = grid_temp[, c("cell_id", "year_standardized", "geometry")],
-    output_dir = output_dir,
-    parameters = list(
-      yearMin = yearMin,
-      yearMax = yearMax,
-      resolution = resolution,
-      cell_shape = cell_shape
-    )
+    standardized_coverage = grid_temp[, c("cell_id",
+                                          "year_standardized",
+                                          "geometry")]
   )
 
   return(invisible(results))

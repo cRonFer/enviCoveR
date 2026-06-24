@@ -64,7 +64,6 @@ A list containing:
 \item{completeness_map}{sf object with completeness values}
 \item{completeness_std_map}{sf object with standardized completeness}
 \item{well_surveyed_centroids}{sf object with centroids of well-surveyed cells}
-\item{output_dir}{Path to output directory}
 }
 \description{
 This function assesses the completeness of biodiversity inventories by

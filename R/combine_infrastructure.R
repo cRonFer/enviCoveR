@@ -141,9 +141,11 @@ combine_infrastructure_layers <- function(infrastructure_list,
 #'
 #' @importFrom ggplot2 ggplot geom_sf aes scale_fill_viridis_c theme_minimal
 #' @importFrom ggplot2 labs theme element_rect element_text coord_sf ggsave
-create_accessibility_map <- function(accessibility_data, study_area_pol, output_path) {
+create_accessibility_map <- function(accessibility_data,
+                                     study_area_pol,
+                                     output_dir) {
 
-  setwd(output_path)
+  setwd(output_dir)
 
   # Map of summed accessibility index
   map_plot <- ggplot2::ggplot() +
@@ -164,7 +166,8 @@ create_accessibility_map <- function(accessibility_data, study_area_pol, output_
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area_pol)[c("xmin", "xmax")],
                       ylim = sf::st_bbox(study_area_pol)[c("ymin", "ymax")])
 
-  ggplot2::ggsave("Accessibility_Index_Map.png", map_plot, dpi = 600, width = 8, height = 6)
+  ggplot2::ggsave("Accessibility_Index_Map.png", map_plot, dpi = 600,
+                  width = 8, height = 6)
 
   # Map of mean accessibility index
   map_plot_mean <- ggplot2::ggplot() +
@@ -186,5 +189,6 @@ create_accessibility_map <- function(accessibility_data, study_area_pol, output_
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area_pol)[c("xmin", "xmax")],
                       ylim = sf::st_bbox(study_area_pol)[c("ymin", "ymax")])
 
-  ggplot2::ggsave("Accessibility_Mean_Map.png", map_plot_mean, dpi = 600, width = 8, height = 6)
+  ggplot2::ggsave("Accessibility_Mean_Map.png", map_plot_mean, dpi = 600,
+                  width = 8, height = 6)
 }

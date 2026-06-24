@@ -4,7 +4,7 @@
 #' calculating species richness estimators and identifying well-surveyed cells
 #' based on multiple criteria (records, ratio, slope, completeness).
 #'
-#' @param data Data.frame with occurrence records. Must contain columns for
+#' @param data Dataframe with occurrence records. Must contain columns for
 #'   species names, longitude, and latitude.
 #' @param study_area_pol sf polygon defining the study area boundary
 #' @param dir_e Character. Name of the output directory for this analysis
@@ -17,13 +17,13 @@
 #' @param Slope_t Numeric. Maximum slope threshold (default: 0.25)
 #' @param Completeness_t Numeric. Minimum completeness percentage threshold (default: 70)
 #' @param crs Numeric. Coordinate reference system (default: 4326)
-#' @param auto_fix Logical. Automatically fix column order? (default: FALSE)
+#' @param auto_fix Logical. If TRUE, automatically reorders columns if possible (default: FALSE)
 #' @param species_col Character. Name of species column (default: "Species")
 #' @param lon_col Character. Name of longitude column (default: "Longitude")
 #' @param lat_col Character. Name of latitude column (default: "Latitude")
 #'
 #' @return A list containing:
-#'   \item{estimators}{Data frame with completeness estimators for each cell}
+#'   \item{estimators}{Dataframe with completeness estimators for each cell}
 #'   \item{well_surveyed_cells}{sf object with well-surveyed cells}
 #'   \item{completeness_map}{sf object with completeness values}
 #'   \item{completeness_std_map}{sf object with standardized completeness}
@@ -236,17 +236,24 @@ inventory_completeness <- function(data,
           nrow(est), " cells with data in the study area")
 
   # Create maps
-  WS_map <- complt_plotMap(study_area_pol = study_area_pol,
-                           comp_shp = comp_shp,
-                           estWS = estWS,
-                           title = dir_e)
-  ggplot2::ggsave("wellSurveyCells_Map.png", WS_map, dpi = 500, width = 8, height = 8)
+  WS_map <- complt_plot(study_area_pol = study_area_pol,
+                        comp_shp = comp_shp,
+                        var = Completeness,
+                        estWS = estWS,
+                        title = "Inventory Completeness",
+                        limits = c(0, 100),
+                        fill_name = "(%)")
 
-  std_map <- complt_plotMapSTD(study_area_pol = study_area_pol,
-                               compSTD_shp = compSTD_shp,
-                               estWS = estWS,
-                               title = dir_e)
-  ggplot2::ggsave("invComplSTD_Map.png", std_map, dpi = 500, width = 8, height = 8)
+  ggplot2::ggsave("wellSurveyCells_Map.png", WS_map, dpi = 600, width = 8, height = 8)
+
+  std_map <- complt_plot(study_area_pol = study_area_pol,
+                         comp_shp = compSTD_shp,
+                         var = complet_std,
+                         estWS = estWS,
+                         title =  "Standardized Completeness",
+                         limits = c(0, 1),
+                         fill_name = "Std. Completeness")
+  ggplot2::ggsave("invComplSTD_Map.png", std_map, dpi = 600, width = 8, height = 8)
 
   # Extract centroids of well-surveyed cells
   if (nrow(estWS) > 0) {

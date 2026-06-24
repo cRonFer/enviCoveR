@@ -37,10 +37,5 @@ R package version 0.1.0.
 \author{
 \strong{Maintainer}: C. Ronquillo \email{your.email@example.com} (\href{https://orcid.org/0000-0000-0000-0000}{ORCID})
 
-Authors:
-\itemize{
-  \item C. Ronquillo \email{your.email@example.com} (\href{https://orcid.org/0000-0000-0000-0000}{ORCID})
-}
-
 }
 \keyword{internal}

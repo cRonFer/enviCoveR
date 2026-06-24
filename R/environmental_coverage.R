@@ -327,7 +327,6 @@ calculate_env_coverage <- function(data,
     rarity_results = rarity_results,
     pca_raster = pca_raster,
     variance_explained = var_explained,
-    output_dir = output_dir,
     env_raster = env_raster,
     env_space_ws_df = ws_df
   )

@@ -30,7 +30,7 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "bryo2_completeness_analysis",
+  dir_e = "bryo3_completeness_analysis",
   resolution = 0.4,
   cell_shape = "hexagon",
   Ratio_t = 3,

@@ -5,24 +5,22 @@
 \title{Calculate minimum distance from grid cells to infrastructure features}
 \usage{
 calc_distance_to_infrastructure(
-  infrastructure_layer,
+  infrastructure_layers,
   study_area_pol,
-  layer_name,
+  layer_names,
   dir_e,
   root_wd = "~",
   grid = NULL,
   resolution = NULL,
   cell_shape = "hexagon",
   crs = 4326,
-  normalize = TRUE
+  normalize = TRUE,
+  ws_centroids = NULL,
+  completeness_estimators = NULL
 )
 }
 \arguments{
-\item{infrastructure_layer}{sf or SpatVector object. Infrastructure layer (points, lines, or polygons)}
-
 \item{study_area_pol}{sf polygon defining the study area boundary}
-
-\item{layer_name}{Character. Name of the infrastructure layer (e.g., "roads", "railways")}
 
 \item{dir_e}{Character. Name of the output directory for this analysis}
 
@@ -37,30 +35,44 @@ calc_distance_to_infrastructure(
 \item{crs}{Numeric. Coordinate reference system (default: 4326)}
 
 \item{normalize}{Logical. Whether to normalize distances to 0-1 scale (default: TRUE)}
+
+\item{ws_centroids}{sf object with well-surveyed centroids (optional, for WS overlay)}
+
+\item{completeness_estimators}{Data frame with completeness estimators (for bivariate map)}
+
+\item{infrastructure_layer}{sf or SpatVector object. Infrastructure layer (points, lines, or polygons)}
+
+\item{layer_name}{Character. Name of the infrastructure layer (e.g., "roads", "railways")}
 }
 \value{
 A list containing:
-\item{distances}{sf object with distance metrics for each cell}
+\item{distances}{sf object with distance metrics for each cell and layer}
 \item{intersecting_cells}{sf object with cells that intersect infrastructure}
+\item{accessibility}{sf object with combined accessibility index}
 \item{non_intersecting_cells}{sf object with cells that do not intersect}
-\item{output_dir}{Path to output directory}
 }
 \description{
 This function calculates the minimum distance from each grid cell to infrastructure
 features (roads, railways, populated places, etc.) by identifying cells that
 intersect with the features and calculating distances to the nearest intersecting cell.
+Also creates a map of the sum of each variable considered to visualize the more
+accessible areas VS the cell with lower accessibility.
+And a bivariate map that explores the comparion between the accesibility index
+and the ignorance score.
 }
 \examples{
 \dontrun{
 # Calculate distance to roads
-roads <- sf::st_read("path/to/roads.gpkg")
+gaz <- list(roads, populated_places, urban_areas)
+names <- c("Roads", "Populated_places", "Urban_areas")
 result <- calc_distance_to_infrastructure(
-  infrastructure_layer = roads,
+  infrastructure_layers = gaz,
+  layer_names = names,
   study_area_pol = study_area,
-  layer_name = "roads",
-  dir_e = "distroads",
+  dir_e = "infrastructure_analysis",
   resolution = 0.4,
-  cell_shape = "hexagon"
+  cell_shape = "hexagon",
+  ws_centroids = ws_centroids
 )
 }
 
