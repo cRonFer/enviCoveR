@@ -62,6 +62,7 @@ temporal <- temporal_coverage(
 env_wd <- 'C:/Users/Joaquin Hortal/Desktop/gis_layers/CHELSA_10km'
 env_wd <- "C:/Users/MNCN-JHICA/Desktop/proyectoInveCov/chelsa"
 
+
 calculate_multaxis_pca(
   study_area_pol = study_area,
   env_wd = env_wd,
@@ -74,7 +75,7 @@ calculate_multaxis_pca(
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "bryo_climatic",
+  dir_e = "bryo2_climatic03",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
@@ -84,7 +85,7 @@ climatic <- calculate_env_coverage(
 )
 
 # Summary of environmental coverage results
-print(climatic$env_space_stats)
+print(str(climatic$env_space_stats))
 'List of three SpatRaster objects representing:'
 "- area: Environmental space frequency for the entire study area"
 "- occurrences: Environmental space frequency occupied by occurrence records"
@@ -97,11 +98,12 @@ print(paste(climatic$schoener_d,
 
 # 5. Environmental distance
 env_distance <- calculate_environmental_distance(
-  pca_raster = env_raster,
-  ws_pca_coordinates = env_space_ws_df,
+  pca_raster = climatic$pca_raster,
+  ws_pca_coordinates = climatic$env_space_ws_df,
   well_surveyed_centroids = completeness$well_surveyed_centroids,
+  completeness_estimators = completeness$estimators,
   study_area_pol = study_area,
-  dir_e = "env_distance",
+  dir_e = "bryo",
   resolution = 0.4,
   cell_shape = "hexagon"
 )
@@ -120,22 +122,23 @@ names(gaz)[[3]] <- 'Urban_areas'
 
 
 infrast_names <- c('Roads','Populated_places','Urban_areas')
-WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
-completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
-completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
+# WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
+# completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
+# completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
 
 dist_infrast <- calc_distance_to_infrastructure(
   infrastructure_layers = gaz,
   layer_names = infrast_names,
   study_area_pol = study_area,
-  dir_e = 'infrastructure_analysis',
+  dir_e = 'bryo_infrast',
   resolution = 0.4,
   cell_shape = "hexagon",
-  ws_centroids = WS_centroids_sf,
-  completeness_estimators = completeness_estimators
+  ws_centroids = climatic$env_space_ws_df,
+  completeness_estimators = completeness$estimators
 )
 
-accesibility <- merge(Populated_places$distances, st_drop_geometry(Urban_areas$distances),
+accesibility <- merge(Populated_places$distances,
+                      st_drop_geometry(Urban_areas$distances),
                                        by = 'cell_id', all = TRUE)
 accesibility <- merge(accesibility, st_drop_geometry(Roads$distances),
                                        by = 'cell_id', all = TRUE)

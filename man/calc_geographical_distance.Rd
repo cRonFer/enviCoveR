@@ -38,7 +38,6 @@ A list containing:
 \item{distances}{sf object with distance and weight metrics for non-WS cells}
 \item{well_surveyed_cells}{sf object with WS cells}
 \item{all_cells}{Combined sf object with all cells}
-\item{output_dir}{Path to output directory}
 }
 \description{
 This function calculates the minimum distance from each non-well-surveyed cell

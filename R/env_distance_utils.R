@@ -190,10 +190,6 @@ create_environmental_distance_map <- function(standardized_raster,
                    axis.title = ggplot2::element_blank(),
                    axis.text = ggplot2::element_text(size = 12, face = "bold"))
 
-  # Add study area outline if provided
-  if (!is.null(study_area)) {
-    p <- p + ggplot2::geom_sf(data = study_area, fill = NA, color = "black", linewidth = 0.5)
-  }
 
   # Add WS centroids if provided
   if (!is.null(ws_centroids) && inherits(ws_centroids, "sf")) {
@@ -208,32 +204,3 @@ create_environmental_distance_map <- function(standardized_raster,
                   height = 8, width = 8, dpi = 600)
 }
 
-#' Create grid distance map
-#'
-#' @param grid_distances sf object with aggregated distances
-#' @param study_area sf polygon of study area
-#' @keywords internal
-#' @noRd
-create_grid_distance_map <- function(grid_distances, study_area) {
-
-  p <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
-    ggplot2::geom_sf(data = grid_distances,
-                     ggplot2::aes(fill = env_distance),
-                     color = "transparent") +
-    ggplot2::scale_fill_viridis_c(option = "plasma",
-                                  name = "Environmental\nDistance",
-                                  limits = c(0, 1),
-                                  alpha = 0.8) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = "Environmental Distance by Grid Cell") +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
-                   legend.position = "right",
-                   axis.title = ggplot2::element_blank(),
-                   axis.text = ggplot2::element_text(size = 12, face = "bold")) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
-
-  ggplot2::ggsave("grid_environmental_distance_map.png", p,
-                  height = 8, width = 8, dpi = 600)
-}

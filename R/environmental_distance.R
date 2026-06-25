@@ -34,6 +34,7 @@
 calculate_environmental_distance <- function(pca_raster,
                                              ws_pca_coordinates,
                                              well_surveyed_centroids,
+                                             completeness_estimators = NULL,
                                              study_area_pol,
                                              dir_e,
                                              root_wd = "~",
@@ -65,7 +66,8 @@ calculate_environmental_distance <- function(pca_raster,
   study_area_pol_crs <- sf::st_transform(study_area_pol, crs)
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/env_distance_", dir_e),
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/env_distance_",
+                                                        dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 
@@ -142,27 +144,81 @@ calculate_environmental_distance <- function(pca_raster,
   grid_distances <- aggregate_to_grid(standardized_raster, grid, aggregate_fun)
 
   # Create grid distance map
-  create_grid_distance_map(grid_distances, study_area_pol_crs)
+  plot_std_variable(
+    data = grid_distances,
+    study_area = study_area_pol_crs,
+    var = env_distance,
+    ws_cells = NULL,
+    title = "Standardized Environmental Distance by Grid Cell",
+    fill_name = "Env. Distance",
+    save_path = "grid_environmental_distance_map.png"
+  )
 
+  # Bivariate map: Ignorance vs Environmental Distance
+  if (!is.null(completeness_estimators)) {
+    message("Creating bivariate map: Ignorance vs Environmental Distance...")
+
+    # Ensure completeness_estimators has cell_id and complet_std
+    if ("Area" %in% names(completeness_estimators) && !"cell_id" %in% names(completeness_estimators)) {
+      names(completeness_estimators)[names(completeness_estimators) == "Area"] <- "cell_id"
+    }
+
+    # Calculate complet_inv
+    if ("complet_std" %in% names(completeness_estimators)) {
+      complet_inv_data <- completeness_estimators[, c("cell_id", "complet_std")]
+      complet_inv_data$complet_inv <- 1 - complet_inv_data$complet_std
+
+      # Extract cell_id & complet_inv
+      complet_inv_data <- complet_inv_data[, c("cell_id", "complet_inv")]
+    } else {
+      warning("No completeness information found in estimators. Skipping bivariate map.")
+      complet_inv_data <- NULL
+    }
+
+    if (!is.null(complet_inv_data)) {
+      # Merge with grid_distances
+      biv_data <- merge(grid_distances, complet_inv_data,
+                        by = "cell_id", all.x = TRUE)
+      biv_data <- biv_data[!is.na(biv_data$complet_inv) &
+                             !is.na(biv_data$env_distance), ]
+
+      if (nrow(biv_data) > 0) {
+        # Create bivariate map using create_bivariate_3x3
+        biv_result <- create_bivariate_3x3(
+          data = biv_data,
+          study_area = study_area_pol_crs,
+          x_var = complet_inv,
+          y_var = env_distance,
+          ws_cells = well_surveyed_centroids,
+          title = "Bivariate Map: Ignorance vs Environmental Distance",
+          xlab = "Ignorance score (1 - complet_std)",
+          ylab = "Environmental Distance (std.)",
+          palette = "DkViolet",
+          save_prefix = "Bivariate_Ignorance_vs_EnvDistance"
+        )
+
+        message("Bivariate map saved: Bivariate_Ignorance_vs_EnvDistance_Map.png")
+      } else {
+        message("No overlapping data for bivariate map")
+      }
+    }
+  }
   # Save results
-  terra::writeRaster(standardized_raster, "environmental_distance_std.tif", overwrite = TRUE)
-  terra::writeRaster(distance_raster, "environmental_distance_raw.tif", overwrite = TRUE)
+  terra::writeRaster(standardized_raster, "environmental_distance_std.tif",
+                     overwrite = TRUE)
+  terra::writeRaster(distance_raster, "environmental_distance_raw.tif",
+                     overwrite = TRUE)
   saveRDS(grid_distances, "grid_environmental_distances.rds")
 
-  message(paste("Environmental distance analysis complete! Results saved to:", output_dir))
+  message(paste("Environmental distance analysis complete! Results saved to:",
+                output_dir))
 
   # Return results
   results <- list(
     environmental_distances = grid_distances,
     distance_raster = distance_raster,
     standardized_raster = standardized_raster,
-    all_distances = distances,
-    output_dir = output_dir,
-    parameters = list(
-      aggregate_fun = aggregate_fun,
-      resolution = resolution,
-      cell_shape = cell_shape
-    )
+    all_distances = distances
   )
 
   return(invisible(results))

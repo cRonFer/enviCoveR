@@ -100,20 +100,7 @@ create_temporal_maps <- function(grid_temp, est_WS, study_area_pol) {
     )
   }
 
-  # Map of standardized temporal coverage
-  if ("year_standardized" %in% names(grid_temp)) {
-    plot_std_variable(
-      data = grid_temp,
-      study_area = study_area_pol,
-      var = year_standardized,
-      ws_cells = est_WS,
-      title = "Standardized Temporal Coverage (0-1)",
-      fill_name = "Std. Coverage",
-      save_path = "Temporal_Coverage_Standardized_Map.png"
-    )
-  }
-
-  # Bivariate map: Ignorance vs Temporal
+   # Bivariate map: Ignorance vs Temporal
   if (!is.null(est_WS) && nrow(est_WS) > 0 &&
       "complet_inv" %in% names(grid_temp) &&
       "year_standardized" %in% names(grid_temp)) {

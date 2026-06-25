@@ -24,7 +24,7 @@ inventory_completeness(
 )
 }
 \arguments{
-\item{data}{Data.frame with occurrence records. Must contain columns for
+\item{data}{Dataframe with occurrence records. Must contain columns for
 species names, longitude, and latitude.}
 
 \item{study_area_pol}{sf polygon defining the study area boundary}
@@ -49,7 +49,7 @@ species names, longitude, and latitude.}
 
 \item{crs}{Numeric. Coordinate reference system (default: 4326)}
 
-\item{auto_fix}{Logical. Automatically fix column order? (default: FALSE)}
+\item{auto_fix}{Logical. If TRUE, automatically reorders columns if possible (default: FALSE)}
 
 \item{species_col}{Character. Name of species column (default: "Species")}
 
@@ -59,7 +59,7 @@ species names, longitude, and latitude.}
 }
 \value{
 A list containing:
-\item{estimators}{Data frame with completeness estimators for each cell}
+\item{estimators}{Dataframe with completeness estimators for each cell}
 \item{well_surveyed_cells}{sf object with well-surveyed cells}
 \item{completeness_map}{sf object with completeness values}
 \item{completeness_std_map}{sf object with standardized completeness}

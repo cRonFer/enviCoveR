@@ -40,11 +40,11 @@ calculate_pca_from_rasters <- function(env_wd, study_area, aggr_factor, noaxis) 
   })
 
   # Add small noise to avoid singularity
-  set.seed(123)
-  noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),
-                               1e-5, 1e-4),
-                  ncol = ncol(env_values_std))
-  env_values_std <- env_values_std + noise
+  # set.seed(123)
+  # noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),
+  #                              1e-5, 1e-4),
+  #                 ncol = ncol(env_values_std))
+  # env_values_std <- env_values_std + noise
 
   # Run PCA
   message(paste("Running PCA with", noaxis, "components..."))

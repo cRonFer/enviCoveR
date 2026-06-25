@@ -8,6 +8,7 @@ calculate_environmental_distance(
   pca_raster,
   ws_pca_coordinates,
   well_surveyed_centroids,
+  completeness_estimators = NULL,
   study_area_pol,
   dir_e,
   root_wd = "~",

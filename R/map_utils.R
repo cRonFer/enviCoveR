@@ -133,12 +133,12 @@ complt_plot <- function(study_area_pol,
     ggplot2::labs(title = title) +
     ggplot2::theme(
       plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 60, face = "bold", hjust = 0.5),
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
       legend.position = "right",
-      legend.title = ggplot2::element_text(size = 54, face = "bold"),
-      legend.text = ggplot2::element_text(size = 52),
-      axis.title = ggplot2::element_text(size = 56, face = "bold"),
-      axis.text = ggplot2::element_text(size = 54, face = "bold")
+      legend.title = ggplot2::element_text(size = 14, face = "bold"),
+      legend.text = ggplot2::element_text(size = 12),
+      axis.title = ggplot2::element_text(size =16, face = "bold"),
+      axis.text = ggplot2::element_text(size = 14, face = "bold")
     ) +
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area_pol)[c("xmin", "xmax")],
                       ylim = sf::st_bbox(study_area_pol)[c("ymin", "ymax")])
@@ -247,11 +247,11 @@ create_bivariate_3x3 <- function(data,
     ggplot2::labs(title = title) +
     ggplot2::theme(
       plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 60, face = "bold", hjust = 0.5),
-      legend.title = ggplot2::element_text(size = 54, face = "bold"),
-      legend.text = ggplot2::element_text(size = 52),
-      axis.title = ggplot2::element_text(size = 56, face = "bold"),
-      axis.text = ggplot2::element_text(size = 54, face = "bold"),
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+      legend.title = ggplot2::element_text(size = 14, face = "bold"),
+      legend.text = ggplot2::element_text(size = 12),
+      axis.title = ggplot2::element_text(size = 16, face = "bold"),
+      axis.text = ggplot2::element_text(size = 14, face = "bold"),
       legend.position = "none"
     ) +
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],

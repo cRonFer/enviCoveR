@@ -59,7 +59,6 @@ A list containing:
 \item{temporal_estimators}{sf object with temporal statistics per cell}
 \item{well_surveyed_cells}{sf object with WS cells}
 \item{standardized_coverage}{sf object with standardized temporal coverage}
-\item{output_dir}{Path to output directory}
 }
 \description{
 This function assesses the temporal coverage of occurrence records by calculating

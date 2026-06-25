@@ -107,6 +107,10 @@ calculate_multaxis_pca <- function(env_wd,
                                  scores = TRUE)
   # Perform broken-stick analysis
   eigenvalues <- pca_result$values
+  var_explained <- eigenvalues[1:noaxis] / sum(eigenvalues)
+  names(var_explained) <- paste0("PC", 1:noaxis)
+  var_explained_rotated <- pca_result$Vaccounted["Proportion Var", 1:noaxis]
+
   bs_results <- broken_stick_analysis(eigenvalues)
   # Print broken-stick results
   message("\n========== BROKEN-STICK ANALYSIS ==========")
