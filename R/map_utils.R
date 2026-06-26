@@ -1,14 +1,14 @@
 
 create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
 
-  # Map of priority weight (Distance × Inverse completeness)
-  map_plot <- plot_std_variable(data = estNO_WS,
-                                study_area = study_area_pol,
-                               var = weight_compl,
-                               ws_cells = est_WS,
-                               title = "Priority Weight: Distance x (1-Completeness)",
-                                fill_name = "Priority",
-                                save_path = "PriorityWeight_Map.png")
+  # # Map of priority weight (Distance × Inverse completeness)
+  # map_plot <- plot_std_variable(data = estNO_WS,
+  #                               study_area = study_area_pol,
+  #                              var = weight_compl,
+  #                              ws_cells = est_WS,
+  #                              title = "Priority Weight: Distance x (1-Completeness)",
+  #                               fill_name = "Priority",
+  #                               save_path = "PriorityWeight_Map.png")
 
 
   # Map of normalized distance
@@ -33,7 +33,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
       title = "Bivariate Map: Ignorance vs Distance to WSc",
       xlab = "Ignorance score",
       ylab = "Remoteness",
-      palette = "DkViolet",
+      palette = "Brown",
       save_prefix = "Bivariate_Map_distance_vs_ignorance"
     )
   }
@@ -185,7 +185,7 @@ create_bivariate_3x3 <- function(data,
                                  title = NULL,
                                  xlab = NULL,
                                  ylab = NULL,
-                                 palette = "DkViolet",
+                                 palette = "Brown",
                                  save_prefix = NULL,
                                  dpi = 600) {
 
@@ -237,7 +237,7 @@ create_bivariate_3x3 <- function(data,
 
   # Create map
   bivariate_map <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "lightgrey",
+    ggplot2::geom_sf(data = study_area, fill = "grey96",
                      color = "darkgrey", linewidth = 0.3) +
     ggplot2::geom_sf(data = bi_class_data,
                      ggplot2::aes(fill = bi_class),
@@ -271,7 +271,7 @@ create_bivariate_3x3 <- function(data,
                                dim = 3,
                                xlab = xlab,
                                ylab = ylab,
-                               size = 10)
+                               size = 14)
 
   # Save if prefix provided
   if (!is.null(save_prefix)) {
@@ -327,7 +327,11 @@ plot_std_variable <- function(data,
     ggplot2::labs(title = title) +
     ggplot2::theme(
       plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5)
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+      legend.title = ggplot2::element_text(size = 14, face = "bold"),
+      legend.text = ggplot2::element_text(size = 12),
+      axis.title = ggplot2::element_text(size =16, face = "bold"),
+      axis.text = ggplot2::element_text(size = 14, face = "bold")
     ) +
     ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
                       ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])

@@ -109,12 +109,12 @@ create_temporal_maps <- function(grid_temp, est_WS, study_area_pol) {
       data = grid_temp,
       study_area = study_area_pol,
       x_var = complet_inv,
-      y_var = year_standardized,
+      y_var = year_inv,
       ws_cells = est_WS,
       title = "Bivariate Map: Ignorance vs Temporal Coverage",
       xlab = "Ignorance score",
-      ylab = "Temporal Coverage (standardized)",
-      palette = "DkViolet",
+      ylab = "Temporal Distance",
+      palette = "Brown",
       save_prefix = "Bivariate_Ignorance_vs_Temporal"
     )
   }

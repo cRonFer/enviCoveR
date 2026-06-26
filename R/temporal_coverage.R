@@ -104,7 +104,8 @@ temporal_coverage <- function(data,
     grid <- sf::st_transform(grid, crs = crs)
   }
 
-  grid <- sf::st_filter(grid, study_area_pol_crs)
+  # Join grid with estimators
+  grid_est <- merge(grid, estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
   # Filter records with valid species and year
   data <- data[!is.na(data$Species) & !is.na(data$year), ]
 
@@ -116,7 +117,7 @@ temporal_coverage <- function(data,
   data_sf <- sf::st_as_sf(data, coords = c("Longitude", "Latitude"), crs = crs)
 
   # Spatial join with grid
-  intersection <- sf::st_join(data_sf, grid)
+  intersection <- sf::st_join(data_sf, grid_est)
 
   # Convert to data.table for efficient aggregation
   intersection_dt <- data.table::as.data.table(sf::st_drop_geometry(intersection))
@@ -126,28 +127,29 @@ temporal_coverage <- function(data,
     intersection_dt$cell_id <- as.integer(intersection_dt$cell_id)
   }
   # Calculate temporal statistics per cell
-  result_median <- intersection_dt[, .(year_median = as.numeric(stats::median(year, na.rm = TRUE))),
+  result_median <- intersection_dt[, .(year_median = as.numeric(stats::median(year,
+                                                                              na.rm = TRUE))),
                                    by = cell_id]
 
-  result_iqr <- intersection_dt[, .(year_iqr = as.numeric(stats::IQR(year, na.rm = TRUE))),
+  result_iqr <- intersection_dt[, .(year_iqr = as.numeric(stats::IQR(year,
+                                                                     na.rm = TRUE))),
                                 by = cell_id]
 
   # Combine all temporal statistics
   temporal_stats <- result_median |>
-    dplyr::full_join(result_iqr, by = "cell_id")
+                   dplyr::full_join(result_iqr, by = "cell_id")
   estimators_f <- estimators |>
-    dplyr::select(c('Area', 'well_surveyedC', 'complet_std'))
+                   dplyr::select(c('Area', 'well_surveyedC', 'complet_std'))
+  estimators_f$complet_std[is.na(estimators_f$complet_std)] <- 0
   estimators_f$complet_inv <- 1 - estimators_f$complet_std
 
   temporal_stats <- merge(temporal_stats, estimators_f, by.x = "cell_id",
-                          by.y='Area', all.x = TRUE)
+                          by.y = 'Area', all.x = TRUE)
 
   # Merge with grid
-  grid_temp <- merge(grid, temporal_stats, by = "cell_id", all.x = TRUE)
-
-  # Filter cells with data
-  grid_temp <- grid_temp[!is.na(grid_temp$year_median), ]
-
+  grid_est <- grid_est[,c('cell_id')]
+  grid_temp <- merge(grid_est, temporal_stats, by = "cell_id", all.y = TRUE)
+  grid_temp$complet_inv[is.na(grid_temp$complet_inv)] <- 1
 
     # Standardize temporal coverage (0-1 scale)
   grid_temp <- grid_temp |>
@@ -158,6 +160,10 @@ temporal_coverage <- function(data,
         TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
       )
     )
+
+  grid_temp$year_standardized[is.na(grid_temp$year_standardized)] <- 0
+  grid_temp$year_inv <- 1 - grid_temp$year_standardized
+  grid_temp <- sf::st_filter(grid_temp, study_area_pol_crs)
 
   # Get well-surveyed cells
   est_WS <- grid_temp |> dplyr::filter(well_surveyedC == "WS")
@@ -173,6 +179,8 @@ temporal_coverage <- function(data,
     temporal_estimators = grid_temp,
     well_surveyed_cells = est_WS,
     standardized_coverage = grid_temp[, c("cell_id",
+                                          "year_median",
+                                          "year_iqr",
                                           "year_standardized",
                                           "geometry")]
   )

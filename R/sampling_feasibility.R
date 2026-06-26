@@ -8,7 +8,7 @@
 #' And a bivariate map that explores the comparion between the accesibility index
 #' and the ignorance score.
 #'
-#' @param infrastructure_layer sf or SpatVector object. Infrastructure layer (points, lines, or polygons)
+#' @param infrastructure_layers sf or SpatVector object. Infrastructure layer (points, lines, or polygons)
 #' @param study_area_pol sf polygon defining the study area boundary
 #' @param layer_name Character. Name of the infrastructure layer (e.g., "roads", "railways")
 #' @param dir_e Character. Name of the output directory for this analysis
@@ -72,12 +72,12 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   }
 
   # Convert infrastructure layer to sf if it's SpatVector
-  if (inherits(infrastructure_layer, "SpatVector")) {
-    infrastructure_sf <- sf::st_as_sf(infrastructure_layer)
-  } else if (inherits(infrastructure_layer, "sf")) {
-    infrastructure_sf <- infrastructure_layer
+  if (inherits(infrastructure_layers, "SpatVector")) {
+    infrastructure_sf <- sf::st_as_sf(infrastructure_layers)
+  } else if (inherits(infrastructure_layers, "sf")) {
+    infrastructure_sf <- infrastructure_layers
   } else {
-    stop("infrastructure_layer must be an sf or SpatVector object")
+    stop("infrastructure_layers must be an sf or SpatVector object")
   }
 
   # Transform to target CRS
