@@ -1,5 +1,4 @@
 #### Use Case for enviCoveR ###
-
 setwd("~/GitHub/enviCoveR")
 devtools::load_all()
 # Document all functions
@@ -32,7 +31,7 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "bryo3_completeness_analysis",
+  dir_e = "bryo4_completeness_analysis",
   resolution = 0.4,
   cell_shape = "hexagon",
   Ratio_t = 3,
@@ -77,11 +76,11 @@ calculate_multaxis_pca(
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "bryo2_climatic03",
+  dir_e = "bryo_climatic02",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
-  replications=100,
+  replications = 10,
   env_space_res = 0.2,
   rarity_analysis = TRUE
 )

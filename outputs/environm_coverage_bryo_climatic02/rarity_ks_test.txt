@@ -1,0 +1,7 @@
+
+	Two-sample Kolmogorov-Smirnov test
+
+data:  area_rarity and sampled_rarity
+D = 0.31429, p-value = 0.5083
+alternative hypothesis: two-sided
+

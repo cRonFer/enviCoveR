@@ -136,19 +136,27 @@ calculate_environmental_distance <- function(pca_raster,
 
   # Create distance map (using geom_raster instead of geom_spatraster)
   create_environmental_distance_map(standardized_raster,
-                                    well_surveyed_centroids,
-                                    study_area_pol_crs)
+                                    ws_cells = well_surveyed_centroids,
+                                    study_area_pol_crs,
+                                    save_path = "environmental_distance_map.png")
 
   # Aggregate to grid cells
   message(paste("Aggregating distances to grid using", aggregate_fun, "..."))
   grid_distances <- aggregate_to_grid(standardized_raster, grid, aggregate_fun)
 
   # Create grid distance map
+  ws_cells_full <- NULL
+  if (!is.null(well_surveyed_centroids) && !is.null(grid)) {
+    # Filtrar la grid para obtener solo las celdas que contienen centroides WS
+    ws_cells_full <- grid[grid$cell_id %in% well_surveyed_centroids$cell_id, ]
+    message(paste("Using", nrow(ws_cells_full), "WS cells for map overlays"))
+  }
+
   plot_std_variable(
     data = grid_distances,
     study_area = study_area_pol_crs,
     var = env_distance,
-    ws_cells = NULL,
+    ws_cells = ws_cells_full,
     title = "Standardized Environmental Distance by Grid Cell",
     fill_name = "Env. Distance",
     save_path = "grid_environmental_distance_map.png"
@@ -189,11 +197,10 @@ calculate_environmental_distance <- function(pca_raster,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
           y_var = env_distance,
-          ws_cells = well_surveyed_centroids,
+          ws_cells = ws_cells_full,
           title = "Bivariate Map: Ignorance vs Environmental Distance",
-          xlab = "Ignorance score (1 - complet_std)",
+          xlab = "Ignorance score",
           ylab = "Environmental Distance (std.)",
-          palette = "DkViolet",
           save_prefix = "Bivariate_Ignorance_vs_EnvDistance"
         )
 

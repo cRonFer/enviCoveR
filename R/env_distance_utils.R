@@ -161,16 +161,22 @@ aggregate_to_grid <- function(raster, grid, fun = "min") {
   return(grid_result)
 }
 
-#' Create environmental distance map (using geom_raster)
+#' Create environmental distance map
 #'
-#' @param standardized_raster Standardized distance raster
-#' @param ws_centroids Well-surveyed centroids (optional)
-#' @param study_area Study area polygon
+#' Internal function to generate and save the environmental distance map
+#' using geom_raster for efficient raster visualization.
+#'
+#' @param standardized_raster Standardized distance raster (SpatRaster)
+#' @param ws_cells sf object with well-surveyed cells (optional)
+#' @param study_area sf polygon of the study area
+#' @param save_path Character. Path to save the plot (default: "environmental_distance_map.png")
+#'
 #' @keywords internal
 #' @noRd
 create_environmental_distance_map <- function(standardized_raster,
-                                              ws_centroids = NULL,
-                                              study_area = NULL) {
+                                              ws_cells = NULL,
+                                              study_area = NULL,
+                                              save_path = "environmental_distance_map.png") {
 
   # Convert raster to data frame for ggplot
   raster_df <- as.data.frame(standardized_raster, xy = TRUE)
@@ -178,29 +184,39 @@ create_environmental_distance_map <- function(standardized_raster,
   raster_df <- raster_df[!is.na(raster_df$distance), ]
 
   p <- ggplot2::ggplot() +
+    ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
     ggplot2::geom_raster(data = raster_df,
                          ggplot2::aes(x = x, y = y, fill = distance)) +
     ggplot2::scale_fill_viridis_c(option = "plasma",
                                   na.value = "transparent",
-                                  name = "Environmental\nDistance",
-                                  limits = c(0, 1)) +
+                                  name = "Env. Distance",
+                                  limits = c(0, 1),
+                                  direction = -1,
+                                  alpha = 0.6) +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = "Environmental Distance to Well-Surveyed Cells") +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
-                   axis.title = ggplot2::element_blank(),
-                   axis.text = ggplot2::element_text(size = 12, face = "bold"))
+    ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
+      plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
+      legend.position = "right",
+      legend.title = ggplot2::element_text(size = 14, face = "bold"),
+      legend.text = ggplot2::element_text(size = 12),
+      axis.title = ggplot2::element_blank(),
+      axis.text = ggplot2::element_text(size = 14, face = "bold")
+    ) +
+    ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
+                      ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
 
-
-  # Add WS centroids if provided
-  if (!is.null(ws_centroids) && inherits(ws_centroids, "sf")) {
-    p <- p + ggplot2::geom_sf(data = ws_centroids,
+  # Add WS cells outline if provided
+  if (!is.null(ws_cells) && nrow(ws_cells) > 0) {
+    p <- p + ggplot2::geom_sf(data = ws_cells,
                               color = "black",
-                              size = 1.5,
-                              shape = 21,
-                              fill = "white")
+                              fill = "transparent",
+                              linewidth = 1)
   }
 
-  ggplot2::ggsave("environmental_distance_map.png", p,
-                  height = 8, width = 8, dpi = 600)
-}
+  # Save
+  ggplot2::ggsave(save_path, p, dpi = 600, width = 8, height = 8)
 
+  return(invisible(p))
+}
