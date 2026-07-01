@@ -1,3 +1,5 @@
+#### Use Case for enviCoveR ###
+
 setwd("~/GitHub/enviCoveR")
 devtools::load_all()
 # Document all functions
@@ -7,7 +9,6 @@ devtools::check()
 # Install package locally
 devtools::install()
 
-#prueba para git
 # Load and test
 library(enviCoveR)
 library(sf)
