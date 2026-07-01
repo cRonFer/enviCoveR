@@ -7,6 +7,7 @@ devtools::check()
 # Install package locally
 devtools::install()
 
+#prueba para git
 # Load and test
 library(enviCoveR)
 library(sf)
