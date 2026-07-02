@@ -14,20 +14,17 @@
 #' @param cell_shape Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")
 #' @param crs Numeric. Coordinate reference system (default: 4326)
 #' @param aggregate_fun Character. Function to aggregate raster values to grid: "min", "mean", or "max" (default: "min")
+#' @param completeness_estimators Data frame with completeness estimators. Must contain cell_id and complet_std
 #'
 #' @return A list containing:
 #'   \item{environmental_distances}{sf object with environmental distance per grid cell}
-#'   \item{distance_raster}{SpatRaster of environmental distances}
-#'   \item{standardized_raster}{SpatRaster of standardized distances (0-1)}
-#'   \item{output_dir}{Path to output directory}
 #'
 #' @export
 #'
-#' @importFrom dplyr mutate select bind_cols rename
-#' @importFrom tidyr unnest
-#' @importFrom purrr map2
-#' @importFrom sf st_as_sf st_crs st_bbox st_transform st_as_sfc st_set_crs
-#' @importFrom terra rast values cellFromXY crop mask extract vect as.data.frame
+#' @importFrom dplyr mutate select bind_cols rename filter case_when
+#' @importFrom exactextractr exact_extract
+#' @importFrom sf st_as_sf st_crs st_bbox st_transform st_as_sfc st_filter
+#' @importFrom terra rast values cellFromXY crop mask extract vect as.data.frame nlyr writeRaster
 #' @importFrom ggplot2 ggplot aes geom_raster scale_fill_viridis_c coord_sf
 #' @importFrom ggplot2 theme_minimal labs ggsave element_text
 #'
@@ -49,15 +46,12 @@ calculate_environmental_distance <- function(pca_raster,
   if (is.null(grid) && (is.null(resolution) || is.null(cell_shape))) {
     stop("If grid is not provided, you must specify resolution and cell_shape")
   }
-
   if (!inherits(study_area_pol, "sf")) {
     stop("study_area_pol must be an sf object")
   }
-
   if (!inherits(pca_raster, "SpatRaster")) {
     stop("pca_raster must be a SpatRaster object")
   }
-
   if (terra::nlyr(pca_raster) < 2) {
     stop("pca_raster must have at least 2 layers (PC1 and PC2)")
   }
@@ -84,111 +78,128 @@ calculate_environmental_distance <- function(pca_raster,
     }
     grid <- sf::st_transform(grid, crs = crs)
   }
-
-  # Prepare PCA coordinates for well-surveyed cells
-  message("Preparing well-surveyed PCA coordinates...")
-
-  # Convert ws_pca_coordinates to data frame if needed
-  if (is.matrix(ws_pca_coordinates)) {
-    ws_pca_df <- as.data.frame(ws_pca_coordinates)
-  } else if (is.data.frame(ws_pca_coordinates)) {
-    ws_pca_df <- ws_pca_coordinates
-  } else {
-    stop("ws_pca_coordinates must be a matrix or data frame")
-  }
-
-  # Ensure column names
-  if (ncol(ws_pca_df) >= 2) {
-    names(ws_pca_df)[1:2] <- c("PC1", "PC2")
-  }
-
-  # Combine with well-surveyed centroids
-  if (!is.null(well_surveyed_centroids) && inherits(well_surveyed_centroids, "sf")) {
-    if (nrow(ws_pca_df) == nrow(well_surveyed_centroids)) {
-      pca_ws <- well_surveyed_centroids |>
-        dplyr::select(cell_id, geometry) |>
-        dplyr::bind_cols(ws_pca_df |> dplyr::select(PC1, PC2))
-    } else {
-      warning("Number of WS centroids does not match number of PCA coordinates")
-      pca_ws <- ws_pca_df
-      pca_ws$cell_id <- seq_len(nrow(ws_pca_df))
-    }
-  } else {
-    pca_ws <- ws_pca_df
-    pca_ws$cell_id <- seq_len(nrow(ws_pca_df))
-  }
-
-  # Extract PCA values for all cells
-  message("Extracting PCA values for all grid cells...")
-  pca_full <- extract_pca_coordinates(pca_raster)
-
-  # Calculate environmental distances
-  message("Calculating Euclidean distances in PCA space...")
-  distances <- calculate_pca_distances(pca_full, pca_ws)
-
-  # Create distance raster
-  message("Creating distance raster...")
-  distance_raster <- create_distance_raster(pca_raster, distances)
-
-  # Standardize distances (0-1 scale)
-  message("Standardizing distances...")
-  standardized_raster <- standardize_raster(distance_raster)
-
-  # Create distance map (using geom_raster instead of geom_spatraster)
-  create_environmental_distance_map(standardized_raster,
-                                    ws_cells = well_surveyed_centroids,
-                                    study_area_pol_crs,
-                                    save_path = "environmental_distance_map.png")
-
-  # Aggregate to grid cells
-  message(paste("Aggregating distances to grid using", aggregate_fun, "..."))
-  grid_distances <- aggregate_to_grid(standardized_raster, grid, aggregate_fun)
-
-  # Create grid distance map
-  ws_cells_full <- NULL
-  if (!is.null(well_surveyed_centroids) && !is.null(grid)) {
-    # Filtrar la grid para obtener solo las celdas que contienen centroides WS
-    ws_cells_full <- grid[grid$cell_id %in% well_surveyed_centroids$cell_id, ]
-    message(paste("Using", nrow(ws_cells_full), "WS cells for map overlays"))
-  }
-
-  plot_std_variable(
-    data = grid_distances,
-    study_area = study_area_pol_crs,
-    var = env_distance,
-    ws_cells = ws_cells_full,
-    title = "Standardized Environmental Distance by Grid Cell",
-    fill_name = "Env. Distance",
-    save_path = "grid_environmental_distance_map.png"
-  )
-
-  # Bivariate map: Ignorance vs Environmental Distance
+  # Join grid with completeness estimators to identify WS cells
   if (!is.null(completeness_estimators)) {
-    message("Creating bivariate map: Ignorance vs Environmental Distance...")
-
-    # Ensure completeness_estimators has cell_id and complet_std
-    if ("Area" %in% names(completeness_estimators) && !"cell_id" %in% names(completeness_estimators)) {
+    if ("Area" %in% names(completeness_estimators) &&
+        !"cell_id" %in% names(completeness_estimators)) {
       names(completeness_estimators)[names(completeness_estimators) == "Area"] <- "cell_id"
     }
+    grid_est <- merge(grid, completeness_estimators, by = "cell_id", all.x = TRUE)
+  } else {
+    grid_est <- grid
+    grid_est$well_surveyedC <- NA
+  }
+  grid_est <- sf::st_filter(grid_est, study_area_pol_crs)
 
-    # Calculate complet_inv
-    if ("complet_std" %in% names(completeness_estimators)) {
-      complet_inv_data <- completeness_estimators[, c("cell_id", "complet_std")]
-      complet_inv_data$complet_inv <- 1 - complet_inv_data$complet_std
+  # Separate cells by well-surveyed status
+  estNO_WS <- grid_est |>
+    dplyr::mutate(well_surveyedC = dplyr::case_when(
+      well_surveyedC == "" ~ NA_character_,
+      TRUE ~ well_surveyedC
+    )) |>
+    dplyr::filter(is.na(well_surveyedC))
 
-      # Extract cell_id & complet_inv
-      complet_inv_data <- complet_inv_data[, c("cell_id", "complet_inv")]
+  # Replace NA completeness values with 0
+  if (nrow(estNO_WS) > 0) {
+    estNO_WS$Completeness[is.na(estNO_WS$Completeness)] <- 0
+    estNO_WS$complet_std[is.na(estNO_WS$complet_std)] <- 0
+  }
+
+  # Prepare PCA coordinates for well-surveyed cells
+  message("Extracting mean PCA values for all grid cells...")
+
+  # Extract PCA values for each grid cell (mean of raster values within cell)
+  pca_vals <- exactextractr::exact_extract(pca_raster, grid_est, fun = "mean")
+  pca_df <- as.data.frame(pca_vals)
+  names(pca_df) <- c("PC1_mean", "PC2_mean")
+  pca_df$cell_id <- grid_est$cell_id
+
+  grid_pca <- merge(grid_est, pca_df, by = "cell_id", all.x = TRUE)
+
+  ws_pca_values <- grid_pca |> filter(well_surveyedC == 'WS')
+
+  if (nrow(ws_pca_values) == 0) {
+    stop("No valid PCA values for WS cells")
+  }
+  message(paste("WS cells with PCA values:", nrow(ws_pca_values)))
+
+  message("Calculating Euclidean distances in PCA space (WS vs non-WS cells)...")
+
+  # Get non-WS cells with PCA values
+  no_ws_pca <- grid_pca[!grid_pca$cell_id %in% ws_cells$cell_id, ]
+  no_ws_pca <- na.omit(no_ws_pca[, c("cell_id", "PC1_mean", "PC2_mean")])
+
+  if (nrow(no_ws_pca) == 0) {
+    stop("No non-WS cells with PCA values")
+  }
+  message(paste("Non-WS cells with PCA values:", nrow(no_ws_pca)))
+
+  # Calculate distances
+  distances <- data.frame(
+    cell_id = no_ws_pca$cell_id,
+    distance_env = NA_real_,
+    closest_ws_cell = NA_integer_
+  )
+
+  for (i in seq_len(nrow(no_ws_pca))) {
+    # Euclidean distances to all WS cells
+    dist_to_ws <- sqrt((no_ws_pca$PC1_mean[i] - ws_pca_values$PC1_mean)^2 +
+                         (no_ws_pca$PC2_mean[i] - ws_pca_values$PC2_mean)^2)
+
+    # Find minimum distance
+    min_idx <- which.min(dist_to_ws)
+    distances$distance_env[i] <- dist_to_ws[min_idx]
+    distances$closest_ws_cell[i] <- ws_cells$cell_id[min_idx]
+  }
+  # STANDARDIZE DISTANCES (0-1)
+    message("Standardizing distances...")
+    min_dist <- min(distances$distance_env, na.rm = TRUE)
+    max_dist <- max(distances$distance_env, na.rm = TRUE)
+
+    if (max_dist > min_dist) {
+      distances$distance_std <- (distances$distance_env - min_dist) /
+                                              (max_dist - min_dist)
     } else {
-      warning("No completeness information found in estimators. Skipping bivariate map.")
-      complet_inv_data <- NULL
+      distances$distance_std <- 0
     }
 
-    if (!is.null(complet_inv_data)) {
-      # Merge with grid_distances
-      biv_data <- merge(grid_distances, complet_inv_data,
-                        by = "cell_id", all.x = TRUE)
-      biv_data <- biv_data[!is.na(biv_data$complet_inv) &
-                             !is.na(biv_data$env_distance), ]
+    # MERGE DISTANCES BACK TO GRID
+
+    grid_distances <- merge(estNO_WS, distances[, c("cell_id",
+                                                    "distance_env",
+                                                    "distance_std",
+                                                    "closest_ws_cell")],
+                            by = "cell_id", all.x = TRUE)
+
+
+    message("Creating environmental distance map...")
+    plot_std_variable(
+      data = grid_distances,
+      study_area = study_area_pol_crs,
+      var = distance_std,
+      ws_cells = ws_cells,
+      title = "Standardized Environmental Distance to WS Cells",
+      fill_name = "Env. Distance (std.)",
+      save_path = "environmental_distance_map.png"
+    )
+
+  # Bivariate map: Ignorance vs Environmental Distance
+    if (!is.null(completeness_estimators)) {
+      message("Creating bivariate map: Ignorance vs Environmental Distance...")
+
+      # Calculate complet_inv (si no existe en los datos)
+      if ("complet_std" %in% names(grid_distances)) {
+        grid_distances$complet_inv <- 1 - grid_distances$complet_std
+      } else if ("Completeness" %in% names(grid_distances)) {
+        grid_distances$complet_inv <- 1 - (grid_distances$Completeness / 100)
+      } else {
+        warning("No completeness information found. Skipping bivariate map.")
+        complet_inv_data <- NULL
+      }
+
+      # Filtrar solo non-WS para el mapa bivariado
+      biv_data <- grid_distances[!grid_distances$cell_id %in% ws_cells$cell_id, ]
+      biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$distance_std), ]
 
       if (nrow(biv_data) > 0) {
         # Create bivariate map using create_bivariate_3x3
@@ -196,10 +207,10 @@ calculate_environmental_distance <- function(pca_raster,
           data = biv_data,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
-          y_var = env_distance,
-          ws_cells = ws_cells_full,
+          y_var = distance_std,
+          ws_cells = ws_cells,
           title = "Bivariate Map: Ignorance vs Environmental Distance",
-          xlab = "Ignorance score",
+          xlab = "Ignorance score (1 - complet_std)",
           ylab = "Environmental Distance (std.)",
           save_prefix = "Bivariate_Ignorance_vs_EnvDistance"
         )
@@ -209,13 +220,9 @@ calculate_environmental_distance <- function(pca_raster,
         message("No overlapping data for bivariate map")
       }
     }
-  }
   # Save results
-  terra::writeRaster(standardized_raster, "environmental_distance_std.tif",
-                     overwrite = TRUE)
-  terra::writeRaster(distance_raster, "environmental_distance_raw.tif",
-                     overwrite = TRUE)
   saveRDS(grid_distances, "grid_environmental_distances.rds")
+  saveRDS(distances, "environmental_distances_by_cell.rds")
 
   message(paste("Environmental distance analysis complete! Results saved to:",
                 output_dir))
@@ -223,9 +230,7 @@ calculate_environmental_distance <- function(pca_raster,
   # Return results
   results <- list(
     environmental_distances = grid_distances,
-    distance_raster = distance_raster,
-    standardized_raster = standardized_raster,
-    all_distances = distances
+    distances_by_cell = distances
   )
 
   return(invisible(results))

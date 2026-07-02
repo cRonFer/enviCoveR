@@ -4,7 +4,7 @@
 #' to the nearest well-surveyed cell, and creates priority weights combining
 #' distance and inventory completeness (inverse completeness).
 #'
-#' @param estimators Data frame with completeness estimators from inventory_completeness()
+#' @param completeness_estimators Data frame with completeness estimators from inventory_completeness()
 #'   Must contain columns: cell_id, complet_std, well_surveyedC
 #' @param study_area_pol sf polygon defining the study area boundary
 #' @param dir_e Character. Name of the output directory for this analysis
@@ -23,7 +23,7 @@
 #' \dontrun{
 #' # Calculate geographical distances
 #' result <- calc_geographical_distance(
-#'   estimators = completeness_results$estimators,
+#'   completeness_estimators = completeness_results$estimators,
 #'   study_area_pol = study_area,
 #'   dir_e = "geogDistAnalysis",
 #'   resolution = 0.4,
@@ -36,7 +36,7 @@
 #' @importFrom ggplot2 ggsave
 #'
 #' @export
-calc_geographical_distance <- function(estimators,
+calc_geographical_distance <- function(completeness_estimators,
                                        study_area_pol,
                                        dir_e,
                                        root_wd = "~",
@@ -55,7 +55,7 @@ calc_geographical_distance <- function(estimators,
     stop("study_area_pol must be an sf object")
   }
 
-  if (!"well_surveyedC" %in% names(estimators)) {
+  if (!"well_surveyedC" %in% names(completeness_estimators)) {
     stop("Estimators must contain 'well_surveyedC' column. Run inventory_completeness() first.")
   }
 
@@ -82,7 +82,7 @@ calc_geographical_distance <- function(estimators,
   }
 
   # Join grid with estimators
-  grid_est <- merge(grid, estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
+  grid_est <- merge(grid, completeness_estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
 
   # Calculate centroids and coordinates for all cells
   grid_est <- grid_est |>

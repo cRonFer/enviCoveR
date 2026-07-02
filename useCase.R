@@ -41,7 +41,7 @@ completeness <- inventory_completeness(
 
 # 2. Geographical distance to WS cells ####
 geo_distance <- calc_geographical_distance(
-  estimators = completeness$estimators,
+  completeness_estimators = completeness$estimators,
   study_area_pol = study_area,
   dir_e = "bryo_geo_dist",
   resolution = 0.4,
