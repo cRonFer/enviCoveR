@@ -82,10 +82,11 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   # Transform to target CRS
   study_area_pol_crs <- sf::st_transform(study_area_pol, crs)
-  infrastructure_sf <- sf::st_transform(infrastructure_sf, crs)
+  # infrastructure_sf <- sf::st_transform(infrastructure_sf, crs)
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/geog_distance_", dir_e),
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/geog_distance_",
+                                                        dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 
@@ -130,7 +131,8 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     } else if (inherits(layer, "sf")) {
       infrastructure_sf <- layer
     } else {
-      warning(paste("Layer", layer_name, "must be an sf or SpatVector object. Skipping."))
+      warning(paste("Layer", layer_name,
+                    "must be an sf or SpatVector object. Skipping."))
       next
     }
 
@@ -170,19 +172,23 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     all_cells <- dplyr::bind_rows(intersecting, non_intersecting)
 
   } else if (nrow(intersecting) == 0) {
-    warning(paste("No cells intersect with", layer_name, ". All distances set to NA."))
+    warning(paste("No cells intersect with", layer_name,
+                  ". All distances set to NA."))
     non_intersecting$min_distance_km <- NA
     non_intersecting$min_distance_norm <- NA
     all_cells <- non_intersecting
 
   } else if (nrow(non_intersecting) == 0) {
-    message(paste("All cells intersect with", layer_name, ". No distances to calculate."))
+    message(paste("All cells intersect with", layer_name,
+                  ". No distances to calculate."))
     intersecting$min_distance_km <- 0
     intersecting$min_distance_norm <- 0
     all_cells <- intersecting
   }
   # Select relevant columns for output
-  result_cols <- c("cell_id", "intersects_feature", "min_distance_km", "min_distance_norm", "geometry")
+  result_cols <- c("cell_id", "intersects_feature",
+                   "min_distance_km",
+                   "min_distance_norm", "geometry")
   available_cols <- result_cols[result_cols %in% names(all_cells)]
   final_results <- all_cells |> dplyr::select(dplyr::all_of(available_cols))
 
@@ -193,7 +199,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     non_intersecting_cells = non_intersecting
   )
   # Create maps
-
   create_infrastructure_maps(all_cells, infrastructure_sf,
                              study_area_pol_crs, layer_name)
 
@@ -213,9 +218,9 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   message(paste("Analysis complete for", layer_name, "!"))
   }
 
-  # COMBINE ALL DISTANCE LAYERS INTO ACCESSIBILITY INDEX
-  # ----------------------------------------------------------------------------
 
+  # ----------------------------------------------------------------------------
+  # COMBINE ALL DISTANCE LAYERS INTO ACCESSIBILITY INDEX
   message("\nCombining all distance layers into accessibility index...")
 
   # Find all distance columns
@@ -223,18 +228,23 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   if (length(dist_cols) > 0) {
     # Calculate sum of normalized distances
-    all_distances$accesibility_sum <- rowSums(all_distances[, dist_cols], na.rm = TRUE)
+    all_distances$accesibility_sum <- rowSums(all_distances[, dist_cols],
+                                              na.rm = TRUE)
     all_distances$accesibility_sum[is.na(all_distances$accesibility_sum)] <- 0
 
     # Calculate mean accessibility
-    all_distances$accesibility_mean <- rowMeans(all_distances[, dist_cols], na.rm = TRUE)
+    all_distances$accesibility_mean <- rowMeans(all_distances[, dist_cols],
+                                                na.rm = TRUE)
     all_distances$accesibility_mean[is.na(all_distances$accesibility_mean)] <- 0
   } else {
     stop("No valid distance layers to combine")
   }
 
   # Merge back with geometry
-  accessibility <- merge(grid[, c("cell_id", "geometry")], all_distances, by = "cell_id", all.x = TRUE)
+  grid_est <- merge(grid, completeness_estimators,
+                    by = "cell_id",  all.x = TRUE)
+  accessibility <- merge(grid_est[, c("cell_id", "geometry")],
+                         all_distances, by = "cell_id", all.x = TRUE)
 
   # Add well-surveyed information if centroids provided
   ws_cells <- NULL
@@ -246,55 +256,25 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
     accessibility <- merge(accessibility, ws_cells, by = "cell_id", all.x = TRUE)
   }
-
+  ws_cells_sf <- accessibility[!is.na(accessibility$WS), ]
   # ----------------------------------------------------------------------------
   # CREATE ACCESSIBILITY MAPS
-
-
   message("\nCreating accessibility maps...")
+  # Usar plot_std_variable para el mapa de accesibilidad
+  plot_std_variable(
+    data = accessibility,
+    study_area = study_area_pol_crs,
+    var = accesibility_sum,
+    ws_cells = ws_cells_sf,  # ws_cells ya tiene la estructura correcta
+    title = "Accessibility to Infrastructure",
+    fill_name = "Accessibility\nscore",
+    palette = "plasma",
+    save_path = "Infrastructure_Accessibility_Map.png",
+    dpi = 600
+  )
 
-  # Map of combined accessibility index
-  map_plot <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area_pol_crs, fill = "lightgrey", color = "darkgrey") +
-    ggplot2::geom_sf(data = accessibility,
-                     ggplot2::aes(fill = accesibility_sum),
-                     color = "transparent", alpha = 0.7) +
-    ggplot2::scale_fill_viridis_c(option = "plasma",
-                                  name = "Accessibility\nscore",
-                                  direction = -1,
-                                  alpha = 0.6) +
-    ggplot2::theme_minimal() +
-    ggplot2::labs(title = "Accessibility to infrastructure",
-                  subtitle = "Normalized sum of distances to all infrastructure layers") +
-    ggplot2::theme(
-      plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-      plot.title = ggplot2::element_text(size = 14, face = "bold"),
-      plot.subtitle = ggplot2::element_text(size = 10),
-      axis.title = ggplot2::element_text(size = 12, face = "bold"),
-      axis.text = ggplot2::element_text(size = 10, face = "bold")
-    ) +
-    ggplot2::coord_sf(xlim = sf::st_bbox(study_area_pol_crs)[c("xmin", "xmax")],
-                      ylim = sf::st_bbox(study_area_pol_crs)[c("ymin", "ymax")])
-
-  # Add WS cells outline if provided
-  if (!is.null(ws_cells) && nrow(ws_cells) > 0) {
-    ws_sf <- merge(accessibility, ws_cells, by = "cell_id") |>
-      dplyr::filter(!is.na(WS))
-    if (nrow(ws_sf) > 0) {
-      map_plot <- map_plot +
-        ggplot2::geom_sf(data = ws_sf,
-                         fill = "transparent",
-                         color = "black",
-                         linewidth = 1)
-    }
-  }
-
-  ggplot2::ggsave("Infrastructure_Accessibility_Map.png", map_plot,
-                  dpi = 600, width = 8, height = 7)
-
-  # ----------------------------------------------------------------------------
+    # ----------------------------------------------------------------------------
   # CREATE BIVARIATE MAP: Ignorance (1-complet_std) vs Accessibility
-
 
   if (!is.null(completeness_estimators)) {
 
@@ -305,48 +285,51 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
       names(completeness_estimators)[names(completeness_estimators) == "Area"] <- "cell_id"
     }
 
-    if ("complet_inv" %in% names(completeness_estimators)) {
-      complet_inv_data <- completeness_estimators[, c("cell_id", "complet_inv")]
-    } else if ("complet_std" %in% names(completeness_estimators)) {
-      complet_inv_data <- completeness_estimators[, c("cell_id", "complet_std")]
+
+    if ("complet_inv" %in% names(grid_est)) {
+    } else if ("complet_std" %in% names(grid_est)) {
+      complet_inv_data <- grid_est[, c("cell_id", "complet_std")]
+      complet_inv_data$complet_std[is.na(complet_inv_data$complet_std)] <- 0
       complet_inv_data$complet_inv <- 1 - complet_inv_data$complet_std
       complet_inv_data <- complet_inv_data[, c("cell_id", "complet_inv")]
       complet_inv_data$complet_inv[is.na(complet_inv_data$complet_inv)] <- 1
     } else {
-      warning("No completeness information found in estimators. Skipping bivariate map.")
-      complet_inv_data <- NULL
+      stop("Neither 'complet_inv' nor 'complet_std' found in completeness_estimators")
     }
 
     if (!is.null(complet_inv_data)) {
       # Merge with accessibility
+      complet_inv_data <- as.data.frame(complet_inv_data)
       biv_data <- merge(accessibility, complet_inv_data, by = "cell_id", all.x = TRUE)
       biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$accesibility_sum), ]
 
       if (nrow(biv_data) > 0) {
-        # Create bivariate map using existing function
-        biv_result <- map_bivariate_3x3(
-          grid_var = biv_data,
+
+        # Crear ws_cells_sf para el bivariado (desde biv_data)
+        ws_cells_biv <- NULL
+        if (!is.null(ws_cells_sf) && nrow(ws_cells_sf) > 0) {
+          ws_cells_biv <- biv_data[biv_data$cell_id %in% ws_cells_sf$cell_id, ]
+          if (nrow(ws_cells_biv) > 0) {
+            message(paste("Using", nrow(ws_cells_biv), "WS cells for bivariate overlay"))
+          }
+        }
+
+        # Create bivariate map using create_bivariate_3x3 (universal)
+        biv_result <- create_bivariate_3x3(
+          data = biv_data,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
           y_var = accesibility_sum,
-          grid_WS = if (!is.null(ws_cells)) {
-            biv_data[!is.na(biv_data$WS), ]
-          } else {
-            NULL
-          },
-          title = "Bivariate Map: Completeness Gap vs Accessibility",
-          xlab = "Ignorance score",
+          ws_cells = ws_cells_biv,
+          title = "Bivariate Map: Knowledge Gap vs Accessibility",
+          xlab = "Knowledge gap (ignorance score)",
           ylab = "Accessibility (std. distance to infrastructure)",
-          palette = "DkViolet"
+          save_prefix = "Bivariate_Ignorance_vs_Accessibility"
         )
 
-        ggplot2::ggsave("Bivariate_Ignorance_vs_Accessibility.png",
-                        biv_result$map, dpi = 600, width = 7, height = 7)
-
-        ggplot2::ggsave("Bivariate_Legend_Accessibility.png",
-                        biv_result$legend, dpi = 600, width = 4, height = 4)
-
-        message("Bivariate map saved: Bivariate_Ignorance_vs_Accessibility.png")
+        message("Bivariate map saved: Bivariate_Ignorance_vs_Accessibility_Map.png")
+      } else {
+        message("No overlapping data for bivariate map")
       }
     }
   }
@@ -362,14 +345,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   results <- list(
     individual_distances = individual_results,
     accessibility = accessibility,
-    accessibility_summary = all_distances,
-    ws_cells = ws_cells,
-    output_dir = output_dir,
-    parameters = list(
-      resolution = resolution,
-      cell_shape = cell_shape,
-      layers_processed = layer_names
-    )
+    accessibility_summary = all_distances
   )
 
   message(paste("\nAnalysis complete! Results saved to:", output_dir))

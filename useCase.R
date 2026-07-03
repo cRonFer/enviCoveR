@@ -124,8 +124,8 @@ names(gaz)[[3]] <- 'Urban_areas'
 
 infrast_names <- c('Roads','Populated_places','Urban_areas')
 # WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
-# completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
-# completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
+completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
+completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
 
 dist_infrast <- calc_distance_to_infrastructure(
   infrastructure_layers = gaz,
