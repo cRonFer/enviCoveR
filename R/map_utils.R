@@ -104,8 +104,6 @@ threshold_plot <- function(est, var, x, xtitle, y) {
   return(p)
 }
 
-#' Create a standardized spatial map of a variable (universal)
-#'
 #' Generates a spatial map showing a variable across grid cells with viridis color scale.
 #' Works for both raw (0-100) and standardized (0-1) scales, and can be used for any
 #' continuous variable (completeness, distance, temporal, etc.).
