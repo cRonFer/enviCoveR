@@ -172,7 +172,6 @@ calculate_multaxis_pca <- function(env_wd,
   }
 
   # Create clean variable names for biplot (reproducible: var1, var2, var3, ...)
-  # Extraer datos para el biplot
   loadings_df <- as.data.frame(pca_result$loadings[, 1:2])
   n_vars <- nrow(loadings_df)
   loadings_df$var <- paste0("var", 1:n_vars)

@@ -40,11 +40,11 @@ calculate_pca_from_rasters <- function(env_wd, study_area, aggr_factor, noaxis) 
   })
 
   # Add small noise to avoid singularity
-  # set.seed(123)
-  # noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),
-  #                              1e-5, 1e-4),
-  #                 ncol = ncol(env_values_std))
-  # env_values_std <- env_values_std + noise
+  set.seed(123)
+  noise <- matrix(stats::runif(nrow(env_values_std) * ncol(env_values_std),
+                               1e-5, 1e-4),
+                  ncol = ncol(env_values_std))
+  env_values_std <- env_values_std + noise
 
   # Run PCA
   message(paste("Running PCA with", noaxis, "components..."))
@@ -116,21 +116,15 @@ calculate_env_space_frequency <- function(env_space, pca_values) {
   if (is.null(pca_values) || nrow(pca_values) == 0) {
     return(env_space)
   }
-
-  # Convertir a matriz si es data frame
   if (is.data.frame(pca_values)) {
     pca_values <- as.matrix(pca_values)
   }
 
-  # Asegurar que tenemos al menos 2 columnas
   if (ncol(pca_values) < 2) {
     stop("pca_values must have at least 2 columns")
   }
-
-  # Tomar las primeras 2 columnas como coordenadas
   coords <- pca_values[, 1:2]
 
-  # Usar cellFromXY directamente
   cells <- terra::cellFromXY(env_space, coords)
   cells <- cells[!is.na(cells)]
 
@@ -175,7 +169,6 @@ calculate_schoeners_d <- function(x, y) {
   x_sum <- sum(x, na.rm = TRUE)
   y_sum <- sum(y, na.rm = TRUE)
 
-  # Normalizar
   if (x_sum > 0 && !is.na(x_sum) && !is.infinite(x_sum)) {
     x <- x / x_sum
   } else {

@@ -218,9 +218,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   message(paste("Analysis complete for", layer_name, "!"))
   }
 
-
-  # ----------------------------------------------------------------------------
-  # COMBINE ALL DISTANCE LAYERS INTO ACCESSIBILITY INDEX
+ # COMBINE ALL DISTANCE LAYERS INTO ACCESSIBILITY INDEX
   message("\nCombining all distance layers into accessibility index...")
 
   # Find all distance columns
@@ -257,7 +255,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     accessibility <- merge(accessibility, ws_cells, by = "cell_id", all.x = TRUE)
   }
   ws_cells_sf <- accessibility[!is.na(accessibility$WS), ]
-  # ----------------------------------------------------------------------------
+
   # CREATE ACCESSIBILITY MAPS
   message("\nCreating accessibility maps...")
   # Usar plot_std_variable para el mapa de accesibilidad
@@ -273,7 +271,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     dpi = 600
   )
 
-    # ----------------------------------------------------------------------------
   # CREATE BIVARIATE MAP: Ignorance (1-complet_std) vs Accessibility
 
   if (!is.null(completeness_estimators)) {
@@ -305,7 +302,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
       if (nrow(biv_data) > 0) {
 
-        # Crear ws_cells_sf para el bivariado (desde biv_data)
         ws_cells_biv <- NULL
         if (!is.null(ws_cells_sf) && nrow(ws_cells_sf) > 0) {
           ws_cells_biv <- biv_data[biv_data$cell_id %in% ws_cells_sf$cell_id, ]
@@ -334,12 +330,12 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     }
   }
 
-  # ----------------------------------------------------------------------------
   # SAVE RESULTS
 
   # Save accessibility results
   saveRDS(accessibility, "accessibility_index.rds")
-  write.csv(sf::st_drop_geometry(accessibility), "accessibility_index.csv", row.names = FALSE)
+  write.csv(sf::st_drop_geometry(accessibility), "accessibility_index.csv",
+            row.names = FALSE)
 
   # Return results
   results <- list(

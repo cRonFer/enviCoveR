@@ -23,7 +23,6 @@
 #'
 #' @importFrom dplyr mutate select bind_cols rename filter case_when
 #' @importFrom exactextractr exact_extract
-#' @importFrom sf st_as_sf st_crs st_bbox st_transform st_as_sfc st_filter
 #' @importFrom terra rast values cellFromXY crop mask extract vect as.data.frame nlyr writeRaster
 #' @importFrom ggplot2 ggplot aes geom_raster scale_fill_viridis_c coord_sf
 #' @importFrom ggplot2 theme_minimal labs ggsave element_text
