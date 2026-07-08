@@ -12,7 +12,7 @@ temporal_coverage(
   grid = NULL,
   resolution = NULL,
   cell_shape = "hexagon",
-  estimators = NULL,
+  completeness_estimators = NULL,
   yearMin = 1900,
   yearMax = 2030,
   crs = 4326,
@@ -38,6 +38,8 @@ species, longitude, latitude, and year of collection.}
 
 \item{cell_shape}{Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")}
 
+\item{completeness_estimators}{Optional data frame with completeness estimators to create bivariate maps with ignorance score}
+
 \item{yearMin}{Numeric. Minimum reference year for standardization (default: 1900)}
 
 \item{yearMax}{Numeric. Maximum reference year for standardization (default: 2030)}
@@ -51,8 +53,6 @@ species, longitude, latitude, and year of collection.}
 \item{lat_col}{Character. Name of latitude column (default: "Latitude")}
 
 \item{year_col}{Character. Name of year column (default: "year")}
-
-\item{completeness_estimators}{Optional data frame with completeness estimators to create bivariate maps with ignorance score}
 }
 \value{
 A list containing:

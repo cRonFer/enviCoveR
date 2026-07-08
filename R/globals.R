@@ -14,5 +14,8 @@ utils::globalVariables(c(
   "accessibility_sum", "accessibility_mean", "intersect_status",
   "intersects_feature", "centroid", "lon", "lat", "rarity",
   "well_surveyedC", "bi_class", "value",
-  "create_rarity_plots_climatic"
+  "create_rarity_plots_climatic","accesibility_sum",
+  "distance_std",   "ws_cells",
+  "env_space_area",  "env_space_ws",  "well_surveyed_centroids",
+  "year_inv",  "var", "..scaled.."
 ))

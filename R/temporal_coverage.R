@@ -55,7 +55,7 @@ temporal_coverage <- function(data,
                               grid = NULL,
                               resolution = NULL,
                               cell_shape = "hexagon",
-                              estimators = NULL,
+                              completeness_estimators = NULL,
                               yearMin = 1900,
                               yearMax = 2030,
                               crs = 4326,
@@ -105,7 +105,7 @@ temporal_coverage <- function(data,
   }
 
   # Join grid with estimators
-  grid_est <- merge(grid, estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
+  grid_est <- merge(grid, completeness_estimators, by.x = "cell_id", by.y = "Area", all.x = TRUE)
   # Filter records with valid species and year
   data <- data[!is.na(data$Species) & !is.na(data$year), ]
 
@@ -138,7 +138,7 @@ temporal_coverage <- function(data,
   # Combine all temporal statistics
   temporal_stats <- result_median |>
                    dplyr::full_join(result_iqr, by = "cell_id")
-  estimators_f <- estimators |>
+  estimators_f <- completeness_estimators |>
                    dplyr::select(c('Area', 'well_surveyedC', 'complet_std'))
   estimators_f$complet_std[is.na(estimators_f$complet_std)] <- 0
   estimators_f$complet_inv <- 1 - estimators_f$complet_std

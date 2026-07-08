@@ -26,6 +26,8 @@ calculate_environmental_distance(
 
 \item{well_surveyed_centroids}{sf object with centroids of well-surveyed cells}
 
+\item{completeness_estimators}{Data frame with completeness estimators. Must contain cell_id and complet_std}
+
 \item{study_area_pol}{sf polygon defining the study area boundary}
 
 \item{dir_e}{Character. Name of the output directory for this analysis}
@@ -45,9 +47,6 @@ calculate_environmental_distance(
 \value{
 A list containing:
 \item{environmental_distances}{sf object with environmental distance per grid cell}
-\item{distance_raster}{SpatRaster of environmental distances}
-\item{standardized_raster}{SpatRaster of standardized distances (0-1)}
-\item{output_dir}{Path to output directory}
 }
 \description{
 This function calculates the Euclidean distance in environmental space (PCA)

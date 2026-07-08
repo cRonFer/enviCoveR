@@ -17,6 +17,7 @@
 #' @param Slope_t Numeric. Maximum slope threshold (default: 0.25)
 #' @param Completeness_t Numeric. Minimum completeness percentage threshold (default: 70)
 #' @param crs Numeric. Coordinate reference system (default: 4326)
+#' @param grid_crs Numeric. Coordinate reference system for the grid
 #' @param auto_fix Logical. If TRUE, automatically reorders columns if possible (default: FALSE)
 #' @param species_col Character. Name of species column (default: "Species")
 #' @param lon_col Character. Name of longitude column (default: "Longitude")
@@ -65,6 +66,7 @@ inventory_completeness <- function(data,
                                    Slope_t = 0.25,
                                    Completeness_t = 70,
                                    crs = 4326,
+                                   grid_crs = NULL,
                                    auto_fix = FALSE,
                                    species_col = "Species",
                                    lon_col = "Longitude",
@@ -74,7 +76,9 @@ inventory_completeness <- function(data,
   if (is.null(grid) && (is.null(resolution))) {
     stop("If grid is not provided, you must specify resolution")
   }
-
+  if (is.null(grid_crs)) {
+    grid_crs <- crs
+  }
   if (!inherits(study_area_pol, "sf")) {
     stop("study_area_pol must be an sf object")
   }
@@ -87,7 +91,7 @@ inventory_completeness <- function(data,
                                lat_col = lat_col)
 
   # Transform study area to target CRS
-  study_area_pol_crs <- sf::st_transform(study_area_pol, crs)
+  study_area_pol_crs_grid <- sf::st_transform(study_area_pol, grid_crs)
 
   # Create output directory
   output_dir <- create_and_set_directory(dir_e = paste0("outputs/", dir_e),
@@ -97,22 +101,26 @@ inventory_completeness <- function(data,
   # Create or validate grid
   if (is.null(grid)) {
     message("Creating grid...")
+
     grid <- create_grid(resolution = resolution,
-                        shapefile = study_area_pol_crs,
-                        crs = crs,
+                        shapefile = study_area_pol_crs_grid,
+                        crs = grid_crs,
                         cell_shape = cell_shape)
     grid_id_column <- "cell_id"
+    grid_original <- grid
+    grid <- sf::st_transform(grid, 4326)
   } else {
     # Validate provided grid
     if (!inherits(grid, "sf")) {
       stop("Grid must be an sf object")
     }
-
-    grid <- sf::st_transform(grid, crs = crs)
+    grid_original <- grid
+    if (sf::st_crs(grid) != sf::st_crs(crs)) {
+      grid <- sf::st_transform(grid, crs)
+    }
 
     # Find or create cell_id column
     if (!"cell_id" %in% names(grid)) {
-      # Use first non-geometry column or create one
       non_geom <- names(grid)[!names(grid) %in% attr(grid, "sf_column")]
       if (length(non_geom) > 0) {
         names(grid)[names(grid) == non_geom[1]] <- "cell_id"
@@ -123,6 +131,7 @@ inventory_completeness <- function(data,
       }
     }
     grid_id_column <- "cell_id"
+    grid_original[[grid_id_column]] <- grid[[grid_id_column]]
   }
 
   # Convert to Spatial for KnowBR compatibility
@@ -236,7 +245,7 @@ inventory_completeness <- function(data,
           nrow(est), " cells with data in the study area")
 
   # Create maps
-  WS_map <- complt_plot(study_area_pol = study_area_pol,
+  WS_map <- complt_plot(study_area_pol = study_area_pol_crs_grid,
                         comp_shp = comp_shp,
                         var = Completeness,
                         estWS = estWS,
@@ -250,9 +259,9 @@ inventory_completeness <- function(data,
                          comp_shp = compSTD_shp,
                          var = complet_std,
                          estWS = estWS,
-                         title =  "Standardized Completeness",
+                         title =  "",
                          limits = c(0, 1),
-                         fill_name = "Std. Completeness")
+                         fill_name = "Std.Compl.")
   ggplot2::ggsave("invComplSTD_Map.png", std_map, dpi = 600, width = 8, height = 8)
 
   # Extract centroids of well-surveyed cells

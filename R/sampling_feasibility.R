@@ -10,7 +10,7 @@
 #'
 #' @param infrastructure_layers sf or SpatVector object. Infrastructure layer (points, lines, or polygons)
 #' @param study_area_pol sf polygon defining the study area boundary
-#' @param layer_name Character. Name of the infrastructure layer (e.g., "roads", "railways")
+#' @param layer_names Character. Name of the infrastructure layer (e.g., "roads", "railways")
 #' @param dir_e Character. Name of the output directory for this analysis
 #' @param root_wd Character. Root working directory path (default: "~")
 #' @param grid Optional sf object with pre-defined grid. If NULL, grid is created
@@ -47,6 +47,7 @@
 #' @importFrom sf st_transform st_centroid st_coordinates st_intersects st_as_sf st_drop_geometry
 #' @importFrom geosphere distGeo
 #' @importFrom ggplot2 ggsave
+#' @importFrom rlang :=
 #'
 #' @export
 calc_distance_to_infrastructure <- function(infrastructure_layers,
@@ -92,7 +93,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   # Create or validate grid
   if (is.null(grid)) {
-    message(paste("Creating grid for", layer_name, "analysis..."))
+    message(paste("Creating grid for", layer_names, "analysis..."))
     grid <- create_grid(resolution = resolution,
                         shapefile = study_area_pol_crs,
                         crs = crs,

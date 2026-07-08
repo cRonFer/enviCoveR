@@ -5,7 +5,7 @@
 \title{Calculate geographical distance to well-surveyed cells}
 \usage{
 calc_geographical_distance(
-  estimators,
+  completeness_estimators,
   study_area_pol,
   dir_e,
   root_wd = "~",
@@ -16,7 +16,7 @@ calc_geographical_distance(
 )
 }
 \arguments{
-\item{estimators}{Data frame with completeness estimators from inventory_completeness()
+\item{completeness_estimators}{Data frame with completeness estimators from inventory_completeness()
 Must contain columns: cell_id, complet_std, well_surveyedC}
 
 \item{study_area_pol}{sf polygon defining the study area boundary}
@@ -48,7 +48,7 @@ distance and inventory completeness (inverse completeness).
 \dontrun{
 # Calculate geographical distances
 result <- calc_geographical_distance(
-  estimators = completeness_results$estimators,
+  completeness_estimators = completeness_results$estimators,
   study_area_pol = study_area,
   dir_e = "geogDistAnalysis",
   resolution = 0.4,

@@ -15,10 +15,9 @@ library(rnaturalearth)
 library(data.table)
 library(stringr)
 # # Load occurrences dataset (3 column format: Species, Longitude, Latitude)
-data <- fread('data/mossIberBryo_2.csv', sep = ';')
-data$Species <- word(data$ScientificName_CurrentlyAccepted, 1, 2)
-data_year <- data[,c(7,5,4,6)]
-data <- data[,c(7,5,4)]
+data_path <- system.file("extdata/mossIberBryo_2.csv", package = "enviCoveR")
+data_year <- fread(data_path, sep = ";")
+data <- data_year[,c(-4)]
 
 # Load study area
 study_area <- ne_states(country = c("Spain"),
@@ -31,12 +30,13 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "bryo4_completeness_analysis",
-  resolution = 0.4,
-  cell_shape = "hexagon",
+  dir_e = "bryo_completeness02sq",
+  resolution = 0.2,
+  cell_shape = 'square',
   Ratio_t = 3,
   Slope_t = 0.2,
-  Completeness_t = 65
+  Completeness_t = 65,
+  grid_crs= 4326
 )
 
 # 2. Geographical distance to WS cells ####
@@ -52,7 +52,7 @@ geo_distance <- calc_geographical_distance(
 temporal <- temporal_coverage(
   data = data_year,
   study_area_pol = study_area,
-  estimators = completeness$estimators,
+  completeness_estimators = completeness$estimators,
   dir_e = "bryo_temp",
   resolution = 0.4,
   cell_shape = "hexagon",
@@ -111,14 +111,16 @@ env_distance <- calculate_environmental_distance(
 
 # 6. Sampling feasibility (infrastructure) ####
 gaz <- list()
-
-gaz[[1]] <- vect('data/naturalEarth/roads_iberia.gpkg')
+roads_path <- system.file("extdata/naturalEarth/roads_iberia.gpkg", package = "enviCoveR")
+gaz[[1]] <- terra::vect(roads_path)
 names(gaz)[[1]] <- 'Roads'
 
-gaz[[2]] <- vect('data/naturalEarth/populatedPlaces_iberia.gpkg')
+pplaces_path <- system.file("extdata/naturalEarth/populatedPlaces_iberia.gpkg", package = "enviCoveR")
+gaz[[2]] <- terra::vect(pplaces_path)
 names(gaz)[[2]] <- 'Populated_places'
 
-gaz[[3]] <- vect('data/naturalEarth/urban_areas_iberia.gpkg')
+pplaces_path <- system.file("extdata/naturalEarth/urban_areas_iberia.gpkg", package = "enviCoveR")
+gaz[[3]] <- terra::vect(pplaces_path)
 names(gaz)[[3]] <- 'Urban_areas'
 
 
