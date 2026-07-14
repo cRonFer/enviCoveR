@@ -27,7 +27,7 @@
 #'   \item{estimators}{Dataframe with completeness estimators for each cell}
 #'   \item{well_surveyed_cells}{sf object with well-surveyed cells}
 #'   \item{completeness_map}{sf object with completeness values}
-#'   \item{completeness_std_map}{sf object with standardized completeness}
+#'   \item{completeness_std_map}{sf object with normalized completeness}
 #'   \item{well_surveyed_centroids}{sf object with centroids of well-surveyed cells}
 #'
 #' @examples
@@ -178,7 +178,7 @@ inventory_completeness <- function(data,
 
   est <- utils::read.csv("Estimators.CSV", header = TRUE, sep = ",")
 
-  # Calculate standardized completeness (0-1 scale)
+  # Calculate normalized completeness (0-1 scale)
   est <- est |>
     dplyr::mutate(complet_std = tidyr::replace_na(Completeness, 0) / 100) |>
     dplyr::mutate(well_surveyedC = dplyr::case_when(
@@ -221,7 +221,7 @@ inventory_completeness <- function(data,
   # Merge completeness with grid
   comp_shp <- merge(grid, est, by.x = grid_id_column, by.y = "Area", all.x = TRUE)
 
-  # Prepare standardized completeness map
+  # Prepare normalized completeness map
   compSTD_shp <- comp_shp |>
     sf::st_transform(crs) |>
     dplyr::mutate(complet_std = ifelse(is.na(complet_std), 0, complet_std))

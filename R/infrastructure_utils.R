@@ -115,7 +115,7 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf,
                                     alpha = 0.6,
                                     limits = c(0, 1)) +
       ggplot2::theme_minimal() +
-      ggplot2::labs(title = paste("Standardized Distance to", layer_name)) +
+      ggplot2::labs(title = paste("Normalized Distance to", layer_name)) +
       ggplot2::theme(
         plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
         plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5)

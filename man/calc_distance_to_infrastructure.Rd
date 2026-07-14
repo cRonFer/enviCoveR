@@ -14,8 +14,6 @@ calc_distance_to_infrastructure(
   resolution = NULL,
   cell_shape = "hexagon",
   crs = 4326,
-  normalize = TRUE,
-  ws_centroids = NULL,
   completeness_estimators = NULL
 )
 }
@@ -37,10 +35,6 @@ calc_distance_to_infrastructure(
 \item{cell_shape}{Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")}
 
 \item{crs}{Numeric. Coordinate reference system (default: 4326)}
-
-\item{normalize}{Logical. Whether to normalize distances to 0-1 scale (default: TRUE)}
-
-\item{ws_centroids}{sf object with well-surveyed centroids (optional, for WS overlay)}
 
 \item{completeness_estimators}{Data frame with completeness estimators (for bivariate map)}
 }
@@ -71,8 +65,7 @@ result <- calc_distance_to_infrastructure(
   study_area_pol = study_area,
   dir_e = "infrastructure_analysis",
   resolution = 0.4,
-  cell_shape = "hexagon",
-  ws_centroids = ws_centroids
+  cell_shape = "hexagon"
 )
 }
 

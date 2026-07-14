@@ -103,7 +103,7 @@ calculate_environmental_distance <- function(pca_raster,
     estNO_WS$Completeness[is.na(estNO_WS$Completeness)] <- 0
     estNO_WS$complet_std[is.na(estNO_WS$complet_std)] <- 0
   }
-
+  ws_cells <- grid_est |> dplyr::filter(well_surveyedC == "WS")
   # Prepare PCA coordinates for well-surveyed cells
   message("Extracting mean PCA values for all grid cells...")
 

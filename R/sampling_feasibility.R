@@ -17,8 +17,6 @@
 #' @param resolution Numeric. Grid cell resolution in decimal degrees (required if grid is NULL)
 #' @param cell_shape Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")
 #' @param crs Numeric. Coordinate reference system (default: 4326)
-#' @param normalize Logical. Whether to normalize distances to 0-1 scale (default: TRUE)
-#' @param ws_centroids sf object with well-surveyed centroids (optional, for WS overlay)
 #' @param completeness_estimators Data frame with completeness estimators (for bivariate map)
 #'
 #' @return A list containing:
@@ -38,8 +36,7 @@
 #'   study_area_pol = study_area,
 #'   dir_e = "infrastructure_analysis",
 #'   resolution = 0.4,
-#'   cell_shape = "hexagon",
-#'   ws_centroids = ws_centroids
+#'   cell_shape = "hexagon"
 #' )
 #' }
 #'
@@ -59,8 +56,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
                                             resolution = NULL,
                                             cell_shape = "hexagon",
                                             crs = 4326,
-                                            normalize = TRUE,
-                                            ws_centroids = NULL,
                                             completeness_estimators = NULL) {
 
   # Validate inputs
@@ -88,7 +83,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
       stop("completeness_estimators must contain 'cell_id' or 'Area' column")
     }
 
-    # Calcular complet_inv si es necesario
+
     if (!"complet_inv" %in% names(completeness_estimators)) {
       if ("complet_std" %in% names(completeness_estimators)) {
         completeness_estimators$complet_inv <- 1 - completeness_estimators$complet_std
@@ -102,7 +97,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   # Convert infrastructure layer to sf if it's SpatVector
   if (is.list(infrastructure_layers)) {
-    # Verificar que todos los elementos son sf o SpatVector
+
     valid <- all(sapply(infrastructure_layers, function(x) inherits(x, c("sf", "SpatVector"))))
     if (!valid) {
       stop("All elements in infrastructure_layers must be sf or SpatVector objects")
@@ -113,10 +108,9 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   # Transform to target CRS
   study_area_pol_crs <- sf::st_transform(study_area_pol, crs)
-  # infrastructure_sf <- sf::st_transform(infrastructure_sf, crs)
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = paste0("outputs/geog_distance_",
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/sfeasibility_",
                                                         dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
@@ -159,9 +153,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     # Convert infrastructure layer to sf if it's SpatVector
     if (inherits(layer, "SpatVector")) {
       infrastructure_sf <- sf::st_as_sf(layer)
-    } else if (inherits(layer, "sf")) {
-      infrastructure_sf <- layer
-    } else {
+    } else if (inherits(layer, "sf")) {infrastructure_sf <- layer} else {
       warning(paste("Layer", layer_name,
                     "must be an sf or SpatVector object. Skipping."))
       next
@@ -195,7 +187,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
     intersecting$min_distance_norm <- 0
 
     # Normalize distances if requested
-    if (normalize && nrow(non_intersecting) > 0) {
+    if (nrow(non_intersecting) > 0) {
       non_intersecting <- normalize_distances(non_intersecting, "min_distance_km")
     }
 
@@ -280,25 +272,23 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
                          all_distances, by = "cell_id", all.x = TRUE)
 
   # Add well-surveyed information if centroids provided
-  ws_cells <- NULL
-  if (!is.null(ws_centroids) && "cell_id" %in% names(ws_centroids)) {
-    ws_cells <- ws_centroids |>
+    ws_cells <- grid_est |>
       sf::st_drop_geometry() |>
-      dplyr::select(cell_id) |>
-      dplyr::mutate(WS = "WS")
+      dplyr::select(c(cell_id, well_surveyedC)) |>
+      dplyr::filter(well_surveyedC == "WS")
 
     accessibility <- merge(accessibility, ws_cells, by = "cell_id", all.x = TRUE)
-  }
+
   ws_cells_sf <- accessibility[!is.na(accessibility$WS), ]
 
   # CREATE ACCESSIBILITY MAPS
   message("\nCreating accessibility maps...")
-  # Usar plot_std_variable para el mapa de accesibilidad
+
   plot_std_variable(
     data = accessibility,
     study_area = study_area_pol_crs,
     var = accesibility_sum,
-    ws_cells = ws_cells_sf,  # ws_cells ya tiene la estructura correcta
+    ws_cells = ws_cells_sf,
     title = "Accessibility to Infrastructure",
     fill_name = "Accessibility\nscore",
     palette = "plasma",
@@ -312,38 +302,15 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
     message("Creating bivariate map: Ignorance vs Accessibility...")
 
-    # Ensure completeness_estimators has cell_id and complet_inv
-    if ("Area" %in% names(completeness_estimators) && !"cell_id" %in% names(completeness_estimators)) {
-      names(completeness_estimators)[names(completeness_estimators) == "Area"] <- "cell_id"
-    }
-
-
-    if ("complet_inv" %in% names(grid_est)) {
-    } else if ("complet_std" %in% names(grid_est)) {
-      complet_inv_data <- grid_est[, c("cell_id", "complet_std")]
-      complet_inv_data$complet_std[is.na(complet_inv_data$complet_std)] <- 0
-      complet_inv_data$complet_inv <- 1 - complet_inv_data$complet_std
-      complet_inv_data <- complet_inv_data[, c("cell_id", "complet_inv")]
-      complet_inv_data$complet_inv[is.na(complet_inv_data$complet_inv)] <- 1
-    } else {
-      stop("Neither 'complet_inv' nor 'complet_std' found in completeness_estimators")
-    }
-
-    if (!is.null(complet_inv_data)) {
       # Merge with accessibility
-      complet_inv_data <- as.data.frame(complet_inv_data)
+      complet_inv_data <- as.data.frame(grid_est)
+      complet_inv_data <- complet_inv_data[,c('cell_id','complet_inv')]
+      complet_inv_data$complet_inv[(is.na(complet_inv_data$complet_inv))] <- 1
+      complet_inv_data <- complet_inv_data |> sf::st_drop_geometry()
+
       biv_data <- merge(accessibility, complet_inv_data, by = "cell_id", all.x = TRUE)
       biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$accesibility_sum), ]
-
-      if (nrow(biv_data) > 0) {
-
-        ws_cells_biv <- NULL
-        if (!is.null(ws_cells_sf) && nrow(ws_cells_sf) > 0) {
-          ws_cells_biv <- biv_data[biv_data$cell_id %in% ws_cells_sf$cell_id, ]
-          if (nrow(ws_cells_biv) > 0) {
-            message(paste("Using", nrow(ws_cells_biv), "WS cells for bivariate overlay"))
-          }
-        }
+      sf::st_crs(biv_data) <- sf::st_crs(study_area_pol_crs)
 
         # Create bivariate map using create_bivariate_3x3 (universal)
         biv_result <- create_bivariate_3x3(
@@ -351,7 +318,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
           y_var = accesibility_sum,
-          ws_cells = ws_cells_biv,
+          ws_cells = ws_cells_sf,
           title = "Bivariate Map: Knowledge Gap vs Accessibility",
           xlab = "Knowledge gap (ignorance score)",
           ylab = "Accessibility (std. distance to infrastructure)",
@@ -362,8 +329,8 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
       } else {
         message("No overlapping data for bivariate map")
       }
-    }
-  }
+
+
 
   # SAVE RESULTS
 
