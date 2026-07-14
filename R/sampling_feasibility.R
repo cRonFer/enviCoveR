@@ -10,7 +10,7 @@
 #'
 #' @param infrastructure_layers sf or SpatVector object. Infrastructure layer (points, lines, or polygons)
 #' @param study_area_pol sf polygon defining the study area boundary
-#' @param layer_name Character. Name of the infrastructure layer (e.g., "roads", "railways")
+#' @param layer_names Character. Name of the infrastructure layer (e.g., "roads", "railways")
 #' @param dir_e Character. Name of the output directory for this analysis
 #' @param root_wd Character. Root working directory path (default: "~")
 #' @param grid Optional sf object with pre-defined grid. If NULL, grid is created
@@ -47,6 +47,7 @@
 #' @importFrom sf st_transform st_centroid st_coordinates st_intersects st_as_sf st_drop_geometry
 #' @importFrom geosphere distGeo
 #' @importFrom ggplot2 ggsave
+#' @importFrom rlang :=
 #'
 #' @export
 calc_distance_to_infrastructure <- function(infrastructure_layers,
@@ -70,14 +71,44 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   if (!inherits(study_area_pol, "sf")) {
     stop("study_area_pol must be an sf object")
   }
+  if (!is.null(completeness_estimators)) {
+
+    # Asegurar que es un data frame
+    if (!is.data.frame(completeness_estimators)) {
+      stop("completeness_estimators must be a data frame")
+    }
+
+    # Normalizar columna de ID a 'cell_id'
+    if ("Area" %in% names(completeness_estimators)) {
+      names(completeness_estimators)[names(completeness_estimators) == "Area"] <- "cell_id"
+    }
+
+    # Verificar que existe cell_id
+    if (!"cell_id" %in% names(completeness_estimators)) {
+      stop("completeness_estimators must contain 'cell_id' or 'Area' column")
+    }
+
+    # Calcular complet_inv si es necesario
+    if (!"complet_inv" %in% names(completeness_estimators)) {
+      if ("complet_std" %in% names(completeness_estimators)) {
+        completeness_estimators$complet_inv <- 1 - completeness_estimators$complet_std
+      } else if ("Completeness" %in% names(completeness_estimators)) {
+        completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
+      }
+    }
+
+    message("completeness_estimators validated successfully")
+  }
 
   # Convert infrastructure layer to sf if it's SpatVector
-  if (inherits(infrastructure_layers, "SpatVector")) {
-    infrastructure_sf <- sf::st_as_sf(infrastructure_layers)
-  } else if (inherits(infrastructure_layers, "sf")) {
-    infrastructure_sf <- infrastructure_layers
-  } else {
-    stop("infrastructure_layers must be an sf or SpatVector object")
+  if (is.list(infrastructure_layers)) {
+    # Verificar que todos los elementos son sf o SpatVector
+    valid <- all(sapply(infrastructure_layers, function(x) inherits(x, c("sf", "SpatVector"))))
+    if (!valid) {
+      stop("All elements in infrastructure_layers must be sf or SpatVector objects")
+    }
+  } else if (!inherits(infrastructure_layers, c("sf", "SpatVector"))) {
+    stop("infrastructure_layers must be an sf, SpatVector, or list of these")
   }
 
   # Transform to target CRS
@@ -92,7 +123,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   # Create or validate grid
   if (is.null(grid)) {
-    message(paste("Creating grid for", layer_name, "analysis..."))
+    message(paste("Creating grid for", layer_names, "analysis..."))
     grid <- create_grid(resolution = resolution,
                         shapefile = study_area_pol_crs,
                         crs = crs,
@@ -190,6 +221,10 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
                    "min_distance_km",
                    "min_distance_norm", "geometry")
   available_cols <- result_cols[result_cols %in% names(all_cells)]
+  if (!"cell_id" %in% available_cols) {
+    all_cells$cell_id <- seq_len(nrow(all_cells))
+    available_cols <- c("cell_id", available_cols)
+  }
   final_results <- all_cells |> dplyr::select(dplyr::all_of(available_cols))
 
   # Store individual result
@@ -212,7 +247,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   if (is.null(all_distances)) {
     all_distances <- layer_dist
   } else {
-    all_distances <- merge(all_distances, layer_dist, by = "cell_id", all = TRUE)
+    all_distances <- dplyr::left_join(all_distances, layer_dist, by = "cell_id")
   }
 
   message(paste("Analysis complete for", layer_name, "!"))

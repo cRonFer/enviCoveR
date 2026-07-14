@@ -9,11 +9,11 @@
 #' @return List of rarity analysis results
 #' @keywords internal
 #' @noRd
-perform_rarity_analysis <- function(area_freq = env_space_area,
-                                    ws_freq = env_space_ws,
-                                    pca_raster = pca_raster,
-                                    pca_values = pca_values,
-                                    ws_centroids = well_surveyed_centroids,
+perform_rarity_analysis <- function(area_freq,
+                                    ws_freq,
+                                    pca_raster,
+                                    pca_values,
+                                    ws_centroids,
                                     env_raster = NULL) {
 
   # Get area frequencies

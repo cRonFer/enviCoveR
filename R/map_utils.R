@@ -327,12 +327,13 @@ create_bivariate_3x3 <- function(data,
 
   # Create map
   bivariate_map <- ggplot2::ggplot() +
-    ggplot2::geom_sf(data = study_area, fill = "grey96",
-                     color = "darkgrey", linewidth = 0.3) +
+
     ggplot2::geom_sf(data = bi_class_data,
                      ggplot2::aes(fill = bi_class),
                      color = NA, size = 0) +
     biscale::bi_scale_fill(pal = palette, dim = 3) +
+    ggplot2::geom_sf(data = study_area, fill = "transparent",
+                     color = "grey20", linewidth = 0.3) +
     ggplot2::theme_minimal() +
     ggplot2::labs(title = title) +
     ggplot2::theme(

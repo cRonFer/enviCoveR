@@ -20,7 +20,11 @@ calc_distance_to_infrastructure(
 )
 }
 \arguments{
+\item{infrastructure_layers}{sf or SpatVector object. Infrastructure layer (points, lines, or polygons)}
+
 \item{study_area_pol}{sf polygon defining the study area boundary}
+
+\item{layer_names}{Character. Name of the infrastructure layer (e.g., "roads", "railways")}
 
 \item{dir_e}{Character. Name of the output directory for this analysis}
 
@@ -39,10 +43,6 @@ calc_distance_to_infrastructure(
 \item{ws_centroids}{sf object with well-surveyed centroids (optional, for WS overlay)}
 
 \item{completeness_estimators}{Data frame with completeness estimators (for bivariate map)}
-
-\item{infrastructure_layer}{sf or SpatVector object. Infrastructure layer (points, lines, or polygons)}
-
-\item{layer_name}{Character. Name of the infrastructure layer (e.g., "roads", "railways")}
 }
 \value{
 A list containing:
