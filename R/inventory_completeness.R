@@ -43,7 +43,7 @@
 #'
 #' @importFrom dplyr filter mutate case_when rename all_of row_number select bind_rows
 #' @importFrom data.table fwrite
-#' @importFrom sf st_transform st_intersection st_centroid st_coordinates st_drop_geometry st_bbox st_as_sf
+#' @importFrom sf st_transform st_intersection st_centroid st_coordinates st_drop_geometry st_bbox
 #' @importFrom ggplot2 ggsave
 #' @importFrom gridExtra grid.arrange
 #' @importFrom KnowBR KnowBPolygon
@@ -130,19 +130,19 @@ inventory_completeness <- function(data,
 
   # Run KnowBR analysis
   message("Running KnowBR analysis...")
-  # Intentar cargar desde el paquete KnowBR al entorno global
+
   if (!exists("adworld", where = .GlobalEnv)) {
     # 1: data()
     tryCatch({
       utils::data("adworld", package = "KnowBR", envir = .GlobalEnv)
       message("adworld loaded data()")
     }, error = function(e) {
-      # 2: usar getFromNamespace
+      # 2: use getFromNamespace
       tryCatch({
         assign("adworld", getFromNamespace("adworld", "KnowBR"), envir = .GlobalEnv)
         message("adworld loaded from getFromNamespace()")
       }, error = function(e2) {
-        # Método 3: pedir al usuario que lo cargue
+        # ask user
         stop("Cannot load 'adworld' from KnowBR.\n",
              "Please execute:\n",
              "  library(KnowBR)\n",
@@ -152,7 +152,6 @@ inventory_completeness <- function(data,
     })
   }
 
-  # Verificar que existe
   if (!exists("adworld", where = .GlobalEnv)) {
     stop("'adworld' not available. Execute: data(adworld, package = 'KnowBR')")
   }
