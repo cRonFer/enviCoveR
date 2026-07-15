@@ -214,9 +214,8 @@ run_null_model <- function(env_space, area_freq, n_samples, replications) {
 
   set.seed(42)
   for (i in seq_len(replications)) {
-    # Sample cells with probability proportional to area frequency
-    sampled_cells <- sample(available_cells, n_samples,
-                            replace = TRUE, prob = area_probs)
+   159
+
 
     # Create null frequency raster
     null_freq <- env_space

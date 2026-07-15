@@ -1,0 +1,15 @@
+---
+title: "enviCoveR: An Introduction"
+author: "Your Name"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{enviCoveR: An Introduction}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Introduction
+
+This is a minimal vignette for enviCoveR.
+

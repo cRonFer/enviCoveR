@@ -45,6 +45,7 @@
 #' @importFrom geosphere distGeo
 #' @importFrom ggplot2 ggsave
 #' @importFrom rlang :=
+#' @importFrom utils write.csv
 #'
 #' @export
 calc_distance_to_infrastructure <- function(infrastructure_layers,
