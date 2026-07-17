@@ -65,17 +65,40 @@ calculate_environmental_distance <- function(pca_raster,
   on.exit(setwd(root_wd))
 
   # Create or validate grid
+  # Create or validate grid
   if (is.null(grid)) {
     message("Creating grid...")
+
     grid <- create_grid(resolution = resolution,
-                        shapefile = study_area_pol_crs,
-                        crs = crs,
+                        shapefile = study_area_pol_crs_grid,
+                        crs = grid_crs,
                         cell_shape = cell_shape)
+    grid_id_column <- "cell_id"
+    grid_original <- grid
+    grid <- sf::st_transform(grid, 4326)
   } else {
+    # Validate provided grid
     if (!inherits(grid, "sf")) {
       stop("Grid must be an sf object")
     }
-    grid <- sf::st_transform(grid, crs = crs)
+    grid_original <- grid
+    if (sf::st_crs(grid) != sf::st_crs(crs)) {
+      grid <- sf::st_transform(grid, crs)
+    }
+
+    # Find or create cell_id column
+    if (!"cell_id" %in% names(grid)) {
+      non_geom <- names(grid)[!names(grid) %in% attr(grid, "sf_column")]
+      if (length(non_geom) > 0) {
+        names(grid)[names(grid) == non_geom[1]] <- "cell_id"
+        message(paste("Using column", non_geom[1], "as cell_id"))
+      } else {
+        grid$cell_id <- seq_len(nrow(grid))
+        message("Created cell_id column")
+      }
+    }
+    grid_id_column <- "cell_id"
+    grid_original[[grid_id_column]] <- grid[[grid_id_column]]
   }
   # Join grid with completeness estimators to identify WS cells
   if (!is.null(completeness_estimators)) {
@@ -103,7 +126,7 @@ calculate_environmental_distance <- function(pca_raster,
     estNO_WS$Completeness[is.na(estNO_WS$Completeness)] <- 0
     estNO_WS$complet_std[is.na(estNO_WS$complet_std)] <- 0
   }
-
+  ws_cells <- grid_est |> dplyr::filter(well_surveyedC == "WS")
   # Prepare PCA coordinates for well-surveyed cells
   message("Extracting mean PCA values for all grid cells...")
 

@@ -26,7 +26,6 @@ The package workflow consists of several main functions:
 \item \code{\link{calculate_env_coverage}} - Environmental coverage analysis
 \item \code{\link{calculate_environmental_distance}} - Environmental distance
 \item \code{\link{calc_distance_to_infrastructure}} - Distance to infrastructure
-\item \code{\link{combine_infrastructure_layers}} - Combine infrastructure layers
 }
 }
 \references{

@@ -9,7 +9,8 @@ create_grid(
   extent = NULL,
   shapefile = NULL,
   crs = NULL,
-  cell_shape = "square"
+  cell_shape = "square",
+  units = "auto"
 )
 }
 \arguments{
@@ -22,26 +23,14 @@ create_grid(
 \item{crs}{Optional coordinate reference system (EPSG code or proj string)}
 
 \item{cell_shape}{Character. Either "square" or "hexagon"/"hex"}
+
+\item{units}{Character. Units of resolution: "degrees" or "meters". Default: "auto" (auto-detects from CRS)}
 }
 \value{
 An sf object with grid cells including cell_id, cell_shape, area, and geometry
 }
 \description{
 Creates a grid of polygons over a defined extent or shapefile area.
-}
-\examples{
-\dontrun{
-# Create grid from extent
-grid <- create_grid(resolution = 0.5,
-                    extent = c(-10, 35, 5, 45),
-                    crs = 4326)
-
-# Create grid from shapefile
-grid <- create_grid(resolution = 0.4,
-                    shapefile = study_area,
-                    cell_shape = "hexagon")
-}
-
 }
 \keyword{@noRd}
 \keyword{internal}

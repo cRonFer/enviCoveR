@@ -2,7 +2,7 @@
 % Please edit documentation in R/map_utils.R
 \name{plot_std_variable}
 \alias{plot_std_variable}
-\title{Create standardized variable map (wrapper for backward compatibility)}
+\title{Create Normalized variable map (wrapper for backward compatibility)}
 \usage{
 plot_std_variable(
   data,
@@ -17,7 +17,7 @@ plot_std_variable(
 )
 }
 \description{
-Create standardized variable map (wrapper for backward compatibility)
+Create Normalized variable map (wrapper for backward compatibility)
 }
 \keyword{@noRd}
 \keyword{internal}

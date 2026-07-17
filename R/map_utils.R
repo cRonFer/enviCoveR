@@ -1,7 +1,7 @@
 #' Create distance-related maps
 #'
 #' Internal function to generate and save multiple maps for distance analysis,
-#' including standardized geographic distance and bivariate maps combining
+#' including Normalized geographic distance and bivariate maps combining
 #' ignorance and remoteness.
 #'
 #' @param estNO_WS sf object with non-well-surveyed cells containing distance
@@ -11,7 +11,7 @@
 #'
 #' @return Invisibly saves PNG files to the current working directory:
 #'   \itemize{
-#'     \item MinGeogDistanceStd_Map.png - Standardized geographic distance
+#'     \item MinGeogDistanceStd_Map.png - Normalized geographic distance
 #'     \item Bivariate_Map_distance_vs_ignorance_Map.png - Bivariate map
 #'     \item Bivariate_Map_distance_vs_ignorance_Legend.png - Accompanying legend
 #'   }
@@ -38,7 +38,7 @@ create_distance_maps <- function(estNO_WS, est_WS, study_area_pol) {
     study_area = study_area_pol,
     var = min_distance_norm,
     ws_cells = est_WS,
-    title = "Standardized Geographic Distance",
+    title = "Normalized Geographic Distance",
     fill_name = "Distance",
     save_path = "MinGeogDistanceStd_Map.png"
   )
@@ -105,7 +105,7 @@ threshold_plot <- function(est, var, x, xtitle, y) {
 }
 
 #' Generates a spatial map showing a variable across grid cells with viridis color scale.
-#' Works for both raw (0-100) and standardized (0-1) scales, and can be used for any
+#' Works for both raw (0-100) and Normalized (0-1) scales, and can be used for any
 #' continuous variable (completeness, distance, temporal, etc.).
 #'
 #' @param data sf object with variable to plot
@@ -196,7 +196,7 @@ plot_variable_map <- function(data,
   return(p)
 }
 
-#' Create standardized variable map (wrapper for backward compatibility)
+#' Create Normalized variable map (wrapper for backward compatibility)
 #'
 #' @keywords internal @noRd
 plot_std_variable <- function(data,

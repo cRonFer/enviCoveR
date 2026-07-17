@@ -17,6 +17,7 @@ inventory_completeness(
   Slope_t = 0.25,
   Completeness_t = 70,
   crs = 4326,
+  grid_crs = NULL,
   auto_fix = FALSE,
   species_col = "Species",
   lon_col = "Longitude",
@@ -49,6 +50,8 @@ species names, longitude, and latitude.}
 
 \item{crs}{Numeric. Coordinate reference system (default: 4326)}
 
+\item{grid_crs}{Numeric. Coordinate reference system for the grid}
+
 \item{auto_fix}{Logical. If TRUE, automatically reorders columns if possible (default: FALSE)}
 
 \item{species_col}{Character. Name of species column (default: "Species")}
@@ -62,7 +65,7 @@ A list containing:
 \item{estimators}{Dataframe with completeness estimators for each cell}
 \item{well_surveyed_cells}{sf object with well-surveyed cells}
 \item{completeness_map}{sf object with completeness values}
-\item{completeness_std_map}{sf object with standardized completeness}
+\item{completeness_std_map}{sf object with normalized completeness}
 \item{well_surveyed_centroids}{sf object with centroids of well-surveyed cells}
 }
 \description{

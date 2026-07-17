@@ -8,7 +8,7 @@ Description: Provides an integrated framework for assessing biases and gaps in
     biodiversity data, evaluating knowledge level (inventory completeness), 
     knowledge coverage (environmental and temporal coverage), and sampling 
     feasibility (accessibility and proximity to infrastructures).
-License: MIT + file LICENSE
+License: MIT
 Encoding: UTF-8
 LazyData: true
 Depends:
@@ -30,7 +30,6 @@ Imports:
     ggside,   
     grDevices,
     graphics,
-    purrr,
     utils,
     biscale,
     rlang

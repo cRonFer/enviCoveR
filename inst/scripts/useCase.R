@@ -30,12 +30,14 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "bryo_completeness02sq",
-  resolution = 0.2,
-  cell_shape = 'square',
-  Ratio_t = 3,
-  Slope_t = 0.2,
-  Completeness_t = 65,
+  dir_e = "hdgo",
+  grid =grid,
+  resolution = 0.4,
+  cell_shape = 'hex',
+  Records_t = 15,
+  Ratio_t = 2,
+  Slope_t = 0.15,
+  Completeness_t = 75,
   grid_crs= 4326
 )
 
@@ -76,11 +78,11 @@ calculate_multaxis_pca(
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "bryo_climatic02",
+  dir_e = "hdgo",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
-  replications = 10,
+  replications = 100,
   env_space_res = 0.2,
   rarity_analysis = TRUE
 )
@@ -104,7 +106,8 @@ env_distance <- calculate_environmental_distance(
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   completeness_estimators = completeness$estimators,
   study_area_pol = study_area,
-  dir_e = "bryo",
+  dir_e = "hdgo",
+  grid=grid,
   resolution = 0.4,
   cell_shape = "hexagon"
 )
@@ -126,7 +129,8 @@ names(gaz)[[3]] <- 'Urban_areas'
 
 infrast_names <- c('Roads','Populated_places','Urban_areas')
 WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
-completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV', sep = ";")
+completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV',
+                                    sep = ";")
 completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
 
 dist_infrast <- calc_distance_to_infrastructure(
@@ -137,6 +141,6 @@ dist_infrast <- calc_distance_to_infrastructure(
   resolution = 0.4,
   cell_shape = "hexagon",
   ws_centroids = WS_centroids_sf,
-  completeness_estimators = completeness$estimators
+  completeness_estimators = completeness_estimators
 )
 
