@@ -210,14 +210,14 @@ calculate_env_coverage <- function(data,
     }
 
     schoener_d <- calculate_schoeners_d(area_probs, ws_probs)
-    message(paste("Schoener's D =", round(schoener_d * 100, 2), "%"))
+    message(paste("Schoener's D =", round(schoener_d, 3)))
   }
 
   # Null model test
   if (!is.null(env_space_ws)) {
     message(paste("Running null model with", replications, "replications..."))
     null_d_values <- run_null_model(env_space, env_space_area,
-                                             nrow(data), replications)
+                                             nrow(well_surveyed_centroids), replications)
     p_value <- (sum(schoener_d > null_d_values, na.rm = TRUE) + 1) / (replications + 1)
     message(paste("P-value =", round(p_value, 4)))
   } else {

@@ -30,14 +30,13 @@ study_area <- ne_states(country = c("Spain"),
 completeness <- inventory_completeness(
   data = data,
   study_area_pol = study_area,
-  dir_e = "hdgo",
-  grid =grid,
+  dir_e = "p1",
   resolution = 0.4,
   cell_shape = 'hex',
-  Records_t = 15,
-  Ratio_t = 2,
-  Slope_t = 0.15,
-  Completeness_t = 75,
+  Records_t = 5,
+  Ratio_t = 3,
+  Slope_t = 0.2,
+  Completeness_t = 65,
   grid_crs= 4326
 )
 
@@ -78,13 +77,13 @@ calculate_multaxis_pca(
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "hdgo",
+  dir_e = "env05",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
   replications = 100,
-  env_space_res = 0.2,
-  rarity_analysis = TRUE
+  env_space_res = 0.5,
+  rarity_analysis = FALSE
 )
 
 # Summary of environmental coverage results
