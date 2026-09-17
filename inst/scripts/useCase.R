@@ -44,7 +44,7 @@ completeness <- inventory_completeness(
 geo_distance <- calc_geographical_distance(
   completeness_estimators = completeness$estimators,
   study_area_pol = study_area,
-  dir_e = "Nbryo_geo_dist",
+  dir_e = "p2",
   resolution = 0.4,
   cell_shape = "hexagon"
 )
@@ -54,7 +54,7 @@ temporal <- temporal_coverage(
   data = data_year,
   study_area_pol = study_area,
   completeness_estimators = completeness$estimators,
-  dir_e = "bryo_temp",
+  dir_e = "p3",
   resolution = 0.4,
   cell_shape = "hexagon",
   yearMin = 1880
@@ -70,19 +70,19 @@ calculate_multaxis_pca(
   env_wd = env_wd,
   aggr_factor = 1,
   noaxis = 4,
-  dir_e = 'bryo_multiaxis4',
+  dir_e = 'p4',
   env_space_res = 0.2
 )
 
 climatic <- calculate_env_coverage(
   data = data,
   study_area = study_area,
-  dir_e = "env05",
+  dir_e = "p5",
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   pca_method = "calculate",
   env_wd = env_wd,
   replications = 100,
-  env_space_res = 0.5,
+  env_space_res = 0.2,
   rarity_analysis = FALSE
 )
 
@@ -105,8 +105,7 @@ env_distance <- calculate_environmental_distance(
   well_surveyed_centroids = completeness$well_surveyed_centroids,
   completeness_estimators = completeness$estimators,
   study_area_pol = study_area,
-  dir_e = "hdgo",
-  grid=grid,
+  dir_e = "p6",
   resolution = 0.4,
   cell_shape = "hexagon"
 )
@@ -127,19 +126,69 @@ names(gaz)[[3]] <- 'Urban_areas'
 
 
 infrast_names <- c('Roads','Populated_places','Urban_areas')
-WS_centroids_sf <- readRDS('outputs/bryo2_completeness_analysis/WS_centroids_sf.rds')
-completeness_estimators <- read.csv('outputs/bryo2_completeness_analysis/Estimators.CSV',
-                                    sep = ";")
-completeness_estimators$complet_inv <- 1 - (completeness_estimators$Completeness / 100)
+# WS_centroids_sf <- readRDS('outputs/p1/WS_centroids_sf.rds')
+# completeness_estimators <- read.csv('outputs/p1/Estimators.CSV',
+#                                     sep = ";")
 
 dist_infrast <- calc_distance_to_infrastructure(
   infrastructure_layers = gaz,
   layer_names = infrast_names,
   study_area_pol = study_area,
-  dir_e = 'bryo_infrast',
+  dir_e = 'p7',
   resolution = 0.4,
   cell_shape = "hexagon",
-  ws_centroids = WS_centroids_sf,
-  completeness_estimators = completeness_estimators
+  completeness_estimators = completeness$estimators
 )
+
+### Combination of maps
+survey_priorization <- completeness$estimators[,c('Area', 'complet_std',"well_surveyedC")]
+survey_priorization <- rename(survey_priorization, cell_id = Area)
+survey_priorization$complet_inv <- 1 - (survey_priorization$complet_std)
+temporal_pr <- temporal$standardized_coverage[,c('cell_id', 'year_standardized')]%>%
+                st_drop_geometry()
+
+survey_priorization <- merge(survey_priorization, temporal_pr, by='cell_id', all=TRUE)
+geoDist_pr <- geo_distance$all_cells[,c('cell_id', 'min_distance_norm')]
+
+survey_priorization <- merge(survey_priorization, geoDist_pr, by='cell_id', all=TRUE)
+env_distance_pr <- env_distance$distances_by_cell[,c('cell_id', 'distance_std')]
+survey_priorization <- merge(survey_priorization, env_distance_pr, by='cell_id', all=TRUE)
+dist_infrast_pr <- dist_infrast$accessibility_summary[,c('cell_id', 'accesibility_sum')]
+survey_priorization <- merge(survey_priorization, dist_infrast_pr, by='cell_id', all=TRUE)
+
+head(survey_priorization)
+sf::st_transform(survey_priorization, 4326)
+
+ggplot2::ggplot() +
+  ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
+  ggplot2::geom_sf(data = data,
+                   ggplot2::aes(fill = {{ var }}),
+                   color = "transparent") +
+  ggplot2::scale_fill_viridis_c(option = palette,
+                                name = fill_name,
+                                direction = direction,
+                                alpha = alpha,
+                                limits = limits,
+                                na.value = "transparent") +
+  ggplot2::theme_minimal() +
+  ggplot2::labs(title = title) +
+  ggplot2::theme(
+    plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
+    plot.title = ggplot2::element_text(size = title_size, face = "bold", hjust = 0.5),
+    legend.position = "right",
+    legend.title = ggplot2::element_text(size = legend_title_size, face = "bold"),
+    legend.text = ggplot2::element_text(size = legend_text_size),
+    axis.title = ggplot2::element_text(size = axis_title_size, face = "bold"),
+    axis.text = ggplot2::element_text(size = axis_text_size, face = "bold")
+  ) +
+  ggplot2::coord_sf(xlim = sf::st_bbox(study_area)[c("xmin", "xmax")],
+                    ylim = sf::st_bbox(study_area)[c("ymin", "ymax")])
+
+# Add WS cells outline if provided
+if (!is.null(ws_cells) && nrow(ws_cells) > 0) {
+  p <- p + ggplot2::geom_sf(data = completeness$well_surveyed_cells,
+                            color = "black",
+                            fill = "transparent",
+                            linewidth = 1)
+}
 

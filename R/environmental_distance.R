@@ -65,13 +65,13 @@ calculate_environmental_distance <- function(pca_raster,
   on.exit(setwd(root_wd))
 
   # Create or validate grid
-  # Create or validate grid
+
   if (is.null(grid)) {
     message("Creating grid...")
 
     grid <- create_grid(resolution = resolution,
-                        shapefile = study_area_pol_crs_grid,
-                        crs = grid_crs,
+                        shapefile = study_area_pol_crs,
+                        crs = crs,
                         cell_shape = cell_shape)
     grid_id_column <- "cell_id"
     grid_original <- grid
@@ -201,7 +201,7 @@ calculate_environmental_distance <- function(pca_raster,
       var = distance_std,
       ws_cells = ws_cells,
       title = "Standardized Environmental Distance to WS Cells",
-      fill_name = "Env. Distance (std.)",
+      fill_name = "Env. Distance",
       save_path = "environmental_distance_map.png"
     )
 
@@ -233,7 +233,7 @@ calculate_environmental_distance <- function(pca_raster,
           ws_cells = ws_cells,
           title = "Bivariate Map: Ignorance vs Environmental Distance",
           xlab = "Ignorance score (1 - complet_std)",
-          ylab = "Environmental Distance (std.)",
+          ylab = "Environmental Distance",
           save_prefix = "Bivariate_Ignorance_vs_EnvDistance"
         )
 

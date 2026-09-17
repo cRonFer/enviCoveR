@@ -280,8 +280,8 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
     accessibility <- merge(accessibility, ws_cells, by = "cell_id", all.x = TRUE)
 
-  ws_cells_sf <- accessibility[!is.na(accessibility$WS), ]
 
+  ws_cells_sf  <- grid_est |> dplyr::filter(well_surveyedC == "WS")
   # CREATE ACCESSIBILITY MAPS
   message("\nCreating accessibility maps...")
 
