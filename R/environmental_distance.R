@@ -251,7 +251,7 @@ calculate_environmental_distance <- function(pca_raster,
 
   # Return results
   results <- list(
-    environmental_distances = grid_distances,
+    # environmental_distances = grid_distances,
     distances_by_cell = distances
   )
 

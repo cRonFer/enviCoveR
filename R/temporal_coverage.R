@@ -176,8 +176,8 @@ temporal_coverage <- function(data,
 
   # Return results
   results <- list(
-    temporal_estimators = grid_temp,
-    well_surveyed_cells = est_WS,
+    # temporal_estimators = grid_temp,
+    # well_surveyed_cells = est_WS,
     standardized_coverage = grid_temp[, c("cell_id",
                                           "year_median",
                                           "year_iqr",

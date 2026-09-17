@@ -144,15 +144,17 @@ dist_infrast <- calc_distance_to_infrastructure(
 survey_priorization <- completeness$estimators[,c('Area', 'complet_std',"well_surveyedC")]
 survey_priorization <- rename(survey_priorization, cell_id = Area)
 survey_priorization$complet_inv <- 1 - (survey_priorization$complet_std)
+
 temporal_pr <- temporal$standardized_coverage[,c('cell_id', 'year_standardized')]%>%
                 st_drop_geometry()
-
 survey_priorization <- merge(survey_priorization, temporal_pr, by='cell_id', all=TRUE)
-geoDist_pr <- geo_distance$all_cells[,c('cell_id', 'min_distance_norm')]
 
+geoDist_pr <- geo_distance$all_cells[,c('cell_id', 'min_distance_norm')]
 survey_priorization <- merge(survey_priorization, geoDist_pr, by='cell_id', all=TRUE)
+
 env_distance_pr <- env_distance$distances_by_cell[,c('cell_id', 'distance_std')]
 survey_priorization <- merge(survey_priorization, env_distance_pr, by='cell_id', all=TRUE)
+
 dist_infrast_pr <- dist_infrast$accessibility_summary[,c('cell_id', 'accesibility_sum')]
 survey_priorization <- merge(survey_priorization, dist_infrast_pr, by='cell_id', all=TRUE)
 

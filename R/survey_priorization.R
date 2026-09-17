@@ -183,21 +183,21 @@ survey_priorization <- function(completeness_results,
 
   # Filter to study area
   sp_sf <- sf::st_filter(sp_sf, study_area_pol_crs)
-
+  sp_sf <- sp_sf |> filter(!is.na(complet_inv))
   # ============================================================
   # 5. REPLACE NA VALUES
   # ============================================================
-  metric_cols <- c("complet_inv", "year_standardized",
-                   "min_distance_norm", "distance_std")
-  existing_metrics <- metric_cols[metric_cols %in% names(sp_sf)]
-
-  for (col in existing_metrics) {
-    n_na <- sum(is.na(sp_sf[[col]]))
-    if (n_na > 0) {
-      sp_sf[[col]][is.na(sp_sf[[col]])] <- na_replace
-      message(paste("  Replaced", n_na, "NA values in", col, "with", na_replace))
-    }
-  }
+  # metric_cols <- c("complet_inv", "year_standardized",
+  #                  "min_distance_norm", "distance_std")
+  # existing_metrics <- metric_cols[metric_cols %in% names(sp_sf)]
+  #
+  # for (col in existing_metrics) {
+  #   n_na <- sum(is.na(sp_sf[[col]]))
+  #   if (n_na > 0) {
+  #     sp_sf[[col]][is.na(sp_sf[[col]])] <- na_replace
+  #     message(paste("  Replaced", n_na, "NA values in", col, "with", na_replace))
+  #   }
+  # }
 
   # ============================================================
   # 6. COMPUTE INTEGRATED PRIORITY SCORE
@@ -219,6 +219,7 @@ survey_priorization <- function(completeness_results,
 
   # Compute the sum (all metrics are already standardized 0-1, higher = higher priority)
   sp_sf$priority_sum <- rowSums(sp_sf[, available_include, drop = FALSE], na.rm = TRUE)
+
   sp_sf$priority_mean <- rowMeans(sp_sf[, available_include, drop = FALSE], na.rm = TRUE)
 
   message(paste("  Priority score computed using:",

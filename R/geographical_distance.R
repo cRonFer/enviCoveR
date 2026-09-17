@@ -168,8 +168,8 @@ calc_geographical_distance <- function(completeness_estimators,
 
   # Return results
   results_list <- list(
-    distances = estNO_WS_selected,
-    well_surveyed_cells = est_WS,
+    # distances = estNO_WS_selected,
+    # well_surveyed_cells = est_WS,
     all_cells = est_all
   )
 

@@ -56,7 +56,8 @@ calculate_multaxis_pca <- function(env_wd,
   }
 
   # Create output directory
-  output_dir <- create_and_set_directory(dir_e = dir_e,
+  output_dir <- create_and_set_directory(dir_e = paste0("outputs/multAxisPCA_",
+                                                        dir_e),
                                          root_wd = root_wd)
   on.exit(setwd(root_wd))
 

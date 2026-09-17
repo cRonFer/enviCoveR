@@ -283,20 +283,21 @@ inventory_completeness <- function(data,
   # Return results as a list
   results <- list(
     estimators = est,
-    well_surveyed_cells = estWS,
-    completeness_map = comp_shp,
-    completeness_std_map = compSTD_shp,
-    well_surveyed_centroids = WS_cent,
-    thresholds_plot = completn_thresholds,
-    output_dir = output_dir,
-    parameters = list(
-      Records_t = Records_t,
-      Ratio_t = Ratio_t,
-      Slope_t = Slope_t,
-      Completeness_t = Completeness_t,
-      resolution = resolution,
-      cell_shape = cell_shape
-    )
+    # well_surveyed_cells = estWS,
+    # completeness_map = comp_shp,
+    # completeness_std_map = compSTD_shp,
+    well_surveyed_centroids = WS_cent
+    # ,
+    # thresholds_plot = completn_thresholds,
+    # output_dir = output_dir,
+    # parameters = list(
+    #   Records_t = Records_t,
+    #   Ratio_t = Ratio_t,
+    #   Slope_t = Slope_t,
+    #   Completeness_t = Completeness_t,
+    #   resolution = resolution,
+    #   cell_shape = cell_shape
+    # )
   )
 
   message(paste("Analysis complete! Results saved to:", output_dir))
