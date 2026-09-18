@@ -59,9 +59,13 @@ survey_priorization <- function(completeness_results,
                                 resolution = NULL,
                                 cell_shape = "hexagon",
                                 crs = 4326,
-                                include = c("complet_inv", "min_distance_norm",
-                                            "distance_std", "year_standardized"),
-                                na_replace = 1) {
+                                include = c("accesibility_sum", "min_distance_norm",
+                                            "complet_inv", "year_standardized",
+                                            "distance_std"),
+                                include_acces = c("accesibility_sum", "min_distance_norm"),
+                                include_know = c("complet_inv", "year_standardized",
+                                                 "distance_std")
+                               ) {
 
   # ============================================================
   # 1. VALIDATE INPUTS
@@ -168,9 +172,50 @@ survey_priorization <- function(completeness_results,
       message("  + infrastructure accessibility added")
     }
   }
+  # ============================================================
+  # 4. REPLACE NA VALUES
+  # ============================================================
+  metric_cols <- c("complet_inv", "year_standardized",
+                   "min_distance_norm", "distance_std",
+                   "accesibility_sum")
+  existing_metrics <- metric_cols[metric_cols %in% names(sp)]
+
+  for (col in existing_metrics) {
+    n_na <- sum(is.na(sp[[col]]))
+    if (n_na > 0) {
+      sp[[col]][is.na(sp_sf[[col]])] <- 1
+      message(paste("  Replaced", n_na, "NA values in", col, "with", 1))
+    }
+  }
+  # sp_sf <- sp_sf |> filter(!is.na(complet_inv))
 
   # ============================================================
-  # 4. MERGE WITH GEOMETRY
+  # 4. COMPUTE INTEGRATED PRIORITY SCORE
+  # ============================================================
+  message("Computing integrated priority score...")
+
+  # Check which requested metrics are available
+  available_include <- include[include %in% names(sp)]
+  missing_include <- include[!include %in% names(sp)]
+
+  if (length(missing_include) > 0) {
+    warning(paste("Metrics not available and excluded from priority score:",
+                  paste(missing_include, collapse = ", ")))
+  }
+
+  if (length(available_include) == 0) {
+    stop("No valid metrics available to compute the priority score")
+  }
+
+  # Compute the sum (all metrics are already standardized 0-1, higher = higher priority)
+  sp$acces_priority_sum <- rowSums(sp[, include_acces, drop = FALSE],
+                                na.rm = TRUE)
+
+  sp$know_priority_sum <- rowSums(sp[, include_know, drop = FALSE],
+                                  na.rm = TRUE)
+
+  # ============================================================
+  # 6. MERGE WITH GEOMETRY
   # ============================================================
   message("Merging metrics with grid geometry...")
 
@@ -183,69 +228,60 @@ survey_priorization <- function(completeness_results,
 
   # Filter to study area
   sp_sf <- sf::st_filter(sp_sf, study_area_pol_crs)
-  sp_sf <- sp_sf |> filter(!is.na(complet_inv))
-  # ============================================================
-  # 5. REPLACE NA VALUES
-  # ============================================================
-  # metric_cols <- c("complet_inv", "year_standardized",
-  #                  "min_distance_norm", "distance_std")
-  # existing_metrics <- metric_cols[metric_cols %in% names(sp_sf)]
-  #
-  # for (col in existing_metrics) {
-  #   n_na <- sum(is.na(sp_sf[[col]]))
-  #   if (n_na > 0) {
-  #     sp_sf[[col]][is.na(sp_sf[[col]])] <- na_replace
-  #     message(paste("  Replaced", n_na, "NA values in", col, "with", na_replace))
-  #   }
-  # }
-
-  # ============================================================
-  # 6. COMPUTE INTEGRATED PRIORITY SCORE
-  # ============================================================
-  message("Computing integrated priority score...")
-
-  # Check which requested metrics are available
-  available_include <- include[include %in% names(sp_sf)]
-  missing_include <- include[!include %in% names(sp_sf)]
-
-  if (length(missing_include) > 0) {
-    warning(paste("Metrics not available and excluded from priority score:",
-                  paste(missing_include, collapse = ", ")))
-  }
-
-  if (length(available_include) == 0) {
-    stop("No valid metrics available to compute the priority score")
-  }
-
-  # Compute the sum (all metrics are already standardized 0-1, higher = higher priority)
-  sp_sf$priority_sum <- rowSums(sp_sf[, available_include, drop = FALSE], na.rm = TRUE)
-
-  sp_sf$priority_mean <- rowMeans(sp_sf[, available_include, drop = FALSE], na.rm = TRUE)
-
-  message(paste("  Priority score computed using:",
-                paste(available_include, collapse = ", ")))
 
   # ============================================================
   # 7. CREATE PRIORITY MAP
   # ============================================================
   message("Creating priority map...")
+  ws_cells <- sp_sf[!is.na(sp_sf$well_surveyedC) & sp_sf$well_surveyedC == "WS", ]
+    p <- plot_std_variable(
+      data = sp_sf,
+      study_area = study_area_pol_crs,
+      var = acces_priority_sum,
+      ws_cells = ws_cells_sf,
+      title = "Survey Prioritization: Accessibility Integrated Score",
+      fill_name = "Priority\nscore",
+      palette = "plasma",
+      save_path = NULL,
+      dpi = 600
+    )
 
-  plot_std_variable(
-    data = sp_sf,
-    study_area = study_area_pol_crs,
-    var = priority_sum,
-    title = "Survey Prioritization: Integrated Score",
-    fill_name = "Priority\nscore",
-    palette = "plasma",
-    save_path = "SurveyPriorization_Map.png",
-    dpi = 600
-  )
+    # Añadir la escala personalizada (sobrescribe la anterior)
+    p <- p + scale_fill_gradientn(
+      colours = c("#c8b35a", "#af8e53", "#804d36"),
+      name = "Priority\nscore",
+      na.value = "transparent"
+    )
+
+    ggplot2::ggsave("Feasibility_SurveyPriorization_Map.png", p,
+                    dpi = 600, width = 8, height = 8)
+
+    p <- plot_std_variable(
+      data = sp_sf,
+      study_area = study_area_pol_crs,
+      var = acces_priority_sum,
+      ws_cells = ws_cells_sf,
+      title = "Survey Prioritization: Knowledge Integrated Score",
+      fill_name = "Priority\nscore",
+      palette = "plasma",
+      save_path = NULL,
+      dpi = 600
+    )
+
+    # Añadir la escala personalizada (sobrescribe la anterior)
+    p <- p + scale_fill_gradientn(
+      colours = c("#e8e8e8", "#cbb8d7","#9972af"),
+      name = "Priority\nscore",
+      na.value = "transparent"
+    )
+    ggplot2::ggsave("Knowledge_SurveyPriorization_Map.png", p,
+                    dpi = 600, width = 8, height = 8)
 
   # ============================================================
   # 8. SAVE RESULTS
   # ============================================================
-  saveRDS(sp_sf, "survey_priorization.rds")
-  sf::st_write(sp_sf, "survey_priorization.gpkg", delete_dsn = TRUE, quiet = TRUE)
+  # saveRDS(sp_sf, "survey_priorization.rds")
+  # sf::st_write(sp_sf, "survey_priorization.gpkg", delete_dsn = TRUE, quiet = TRUE)
 
   message(paste("Survey prioritization analysis complete! Results saved to:",
                 output_dir))
@@ -253,18 +289,18 @@ survey_priorization <- function(completeness_results,
 
   # ============================================================
   # 9. RETURN RESULTS
-  # ============================================================
-  results <- list(
-    priorization = sp_sf,
-    metrics_used = available_include,
-    output_dir = output_dir,
-    parameters = list(
-      resolution = resolution,
-      cell_shape = cell_shape,
-      include = include,
-      na_replace = na_replace
-    )
-  )
-
-  return(invisible(results))
+  # # ============================================================
+  # results <- list(
+  #   # priorization = sp_sf,
+  #   # metrics_used = available_include,
+  #   # output_dir = output_dir,
+  #   parameters = list(
+  #     resolution = resolution,
+  #     cell_shape = cell_shape,
+  #     include = include,
+  #     na_replace = na_replace
+  #   )
+  # )
+  #
+  # return(invisible(results))
 }

@@ -269,7 +269,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   # Merge back with geometry
   grid_est <- merge(grid, completeness_estimators,
                     by = "cell_id",  all.x = TRUE)
-  accessibility <- merge(grid_est[, c("cell_id", "geometry")],
+  accessibility <- merge(grid_est[, c("cell_id", "centroid")],
                          all_distances, by = "cell_id", all.x = TRUE)
 
   # Add well-surveyed information if centroids provided
