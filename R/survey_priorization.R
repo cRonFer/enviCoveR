@@ -49,7 +49,7 @@
 #' }
 survey_priorization <- function(completeness_results,
                                 temporal_results = NULL,
-                                geog_distance_results = NULL,
+                                geo_distance_results = NULL,
                                 env_distance_results = NULL,
                                 infrastructure_results = NULL,
                                 study_area_pol,
@@ -146,9 +146,9 @@ survey_priorization <- function(completeness_results,
   }
 
   # Geographical distance (optional)
-  if (!is.null(geog_distance_results) && !is.null(geog_distance_results$all_cells)) {
-    if ("min_distance_norm" %in% names(geog_distance_results$all_cells)) {
-      geoDist_pr <- geog_distance_results$all_cells[, c("cell_id", "min_distance_norm")]
+  if (!is.null(geo_distance_results) && !is.null(geo_distance_results$all_cells)) {
+    if ("min_distance_norm" %in% names(geo_distance_results$all_cells)) {
+      geoDist_pr <- geo_distance_results$all_cells[, c("cell_id", "min_distance_norm")]
       geoDist_pr <- sf::st_drop_geometry(geoDist_pr)
       sp <- merge(sp, geoDist_pr, by = "cell_id", all = TRUE)
       message("  + geographical distance added")
@@ -168,6 +168,7 @@ survey_priorization <- function(completeness_results,
   if (!is.null(infrastructure_results) && !is.null(infrastructure_results$accessibility_summary)) {
     if ("accesibility_sum" %in% names(infrastructure_results$accessibility_summary)) {
       dist_infrast_pr <- infrastructure_results$accessibility_summary[, c("cell_id", "accesibility_sum")]
+      dist_infrast_pr <- sf::st_drop_geometry(dist_infrast_pr)
       sp <- merge(sp, dist_infrast_pr, by = "cell_id", all = TRUE)
       message("  + infrastructure accessibility added")
     }
@@ -183,7 +184,7 @@ survey_priorization <- function(completeness_results,
   for (col in existing_metrics) {
     n_na <- sum(is.na(sp[[col]]))
     if (n_na > 0) {
-      sp[[col]][is.na(sp_sf[[col]])] <- 1
+      sp[[col]][is.na(sp[[col]])] <- 1
       message(paste("  Replaced", n_na, "NA values in", col, "with", 1))
     }
   }
@@ -208,10 +209,12 @@ survey_priorization <- function(completeness_results,
   }
 
   # Compute the sum (all metrics are already standardized 0-1, higher = higher priority)
-  sp$acces_priority_sum <- rowSums(sp[, include_acces, drop = FALSE],
+  sp$acces_priority_sum <- rowSums(sp[, c("accesibility_sum",  "min_distance_norm"), drop = FALSE],
                                 na.rm = TRUE)
 
-  sp$know_priority_sum <- rowSums(sp[, include_know, drop = FALSE],
+  sp$know_priority_sum <- rowSums(sp[, c("complet_inv",
+                                         # "year_standardized",
+                                         "distance_std"), drop = FALSE],
                                   na.rm = TRUE)
 
   # ============================================================
@@ -238,7 +241,7 @@ survey_priorization <- function(completeness_results,
       data = sp_sf,
       study_area = study_area_pol_crs,
       var = acces_priority_sum,
-      ws_cells = ws_cells_sf,
+      ws_cells = ws_cells,
       title = "Survey Prioritization: Accessibility Integrated Score",
       fill_name = "Priority\nscore",
       palette = "plasma",
@@ -248,7 +251,7 @@ survey_priorization <- function(completeness_results,
 
     # Añadir la escala personalizada (sobrescribe la anterior)
     p <- p + scale_fill_gradientn(
-      colours = c("#c8b35a", "#af8e53", "#804d36"),
+      colours = c("cornsilk", "#af8e53", "#804d36"),
       name = "Priority\nscore",
       na.value = "transparent"
     )
@@ -256,11 +259,11 @@ survey_priorization <- function(completeness_results,
     ggplot2::ggsave("Feasibility_SurveyPriorization_Map.png", p,
                     dpi = 600, width = 8, height = 8)
 
-    p <- plot_std_variable(
+    p2 <- plot_std_variable(
       data = sp_sf,
       study_area = study_area_pol_crs,
-      var = acces_priority_sum,
-      ws_cells = ws_cells_sf,
+      var = know_priority_sum,
+      ws_cells = ws_cells,
       title = "Survey Prioritization: Knowledge Integrated Score",
       fill_name = "Priority\nscore",
       palette = "plasma",
@@ -269,18 +272,18 @@ survey_priorization <- function(completeness_results,
     )
 
     # Añadir la escala personalizada (sobrescribe la anterior)
-    p <- p + scale_fill_gradientn(
+    p2 <- p2 + scale_fill_gradientn(
       colours = c("#e8e8e8", "#cbb8d7","#9972af"),
       name = "Priority\nscore",
       na.value = "transparent"
     )
-    ggplot2::ggsave("Knowledge_SurveyPriorization_Map.png", p,
+    ggplot2::ggsave("Knowledge_SurveyPriorization_Map.png", p2,
                     dpi = 600, width = 8, height = 8)
 
   # ============================================================
   # 8. SAVE RESULTS
   # ============================================================
-  # saveRDS(sp_sf, "survey_priorization.rds")
+  saveRDS(sp_sf, "survey_priorization.rds")
   # sf::st_write(sp_sf, "survey_priorization.gpkg", delete_dsn = TRUE, quiet = TRUE)
 
   message(paste("Survey prioritization analysis complete! Results saved to:",
@@ -290,17 +293,8 @@ survey_priorization <- function(completeness_results,
   # ============================================================
   # 9. RETURN RESULTS
   # # ============================================================
-  # results <- list(
-  #   # priorization = sp_sf,
-  #   # metrics_used = available_include,
-  #   # output_dir = output_dir,
-  #   parameters = list(
-  #     resolution = resolution,
-  #     cell_shape = cell_shape,
-  #     include = include,
-  #     na_replace = na_replace
-  #   )
-  # )
-  #
-  # return(invisible(results))
+  results <- list(
+    priorization = sp_sf
+    )
+  return(invisible(results))
 }
