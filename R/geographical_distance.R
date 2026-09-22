@@ -121,7 +121,7 @@ calc_geographical_distance <- function(completeness_estimators,
 
     # Add distance columns to non-WS cells
     estNO_WS$min_distance_km <- dist_results$raw
-    estNO_WS$min_distance_norm <- dist_results$normalized
+    estNO_WS$min_geodistance_norm_score <- dist_results$normalized
 
     # Calculate completeness inverse (1 - complet_std)
     # Lower completeness = higher priority
@@ -130,11 +130,11 @@ calc_geographical_distance <- function(completeness_estimators,
     # Calculate priority weight: distance_norm × completeness_inverse
     # - High distance (~1) + Low completeness (~1) = weight ~1 (high priority)
     # - Low distance (~0) + High completeness (~0) = weight ~0 (low priority)
-    estNO_WS$weight_compl <- estNO_WS$min_distance_norm * estNO_WS$complet_inv
+    estNO_WS$weight_compl <- estNO_WS$min_geodistance_norm_score * estNO_WS$complet_inv
 
     # Assign values to WS cells (distance = 0, weight = 0)
     est_WS$min_distance_km <- 0
-    est_WS$min_distance_norm <- 0
+    est_WS$min_geodistance_norm_score <- 0
     est_WS$complet_inv <- 1 - est_WS$complet_std
     est_WS$weight_compl <- 0
 
@@ -147,7 +147,7 @@ calc_geographical_distance <- function(completeness_estimators,
     # Select relevant columns for output
     estNO_WS_selected <- estNO_WS |>
       dplyr::select(dplyr::all_of(c("cell_id", "complet_std", "complet_inv",
-                                    "min_distance_km", "min_distance_norm",
+                                    "min_distance_km", "min_geodistance_norm_score",
                                     "weight_compl", "geometry")))
 
     # Create and save maps

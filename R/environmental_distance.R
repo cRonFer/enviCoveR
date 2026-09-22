@@ -5,7 +5,6 @@
 #'
 #' @param pca_raster SpatRaster. Raster with PCA scores (at least PC1 and PC2)
 #' @param ws_pca_coordinates Data frame or matrix with PCA coordinates of well-surveyed cells
-#' @param well_surveyed_centroids sf object with centroids of well-surveyed cells
 #' @param study_area_pol sf polygon defining the study area boundary
 #' @param dir_e Character. Name of the output directory for this analysis
 #' @param root_wd Character. Root working directory path (default: "~")
@@ -29,7 +28,6 @@
 #'
 calculate_environmental_distance <- function(pca_raster,
                                              ws_pca_coordinates,
-                                             well_surveyed_centroids,
                                              completeness_estimators = NULL,
                                              study_area_pol,
                                              dir_e,
@@ -179,17 +177,17 @@ calculate_environmental_distance <- function(pca_raster,
     max_dist <- max(distances$distance_env, na.rm = TRUE)
 
     if (max_dist > min_dist) {
-      distances$distance_std <- (distances$distance_env - min_dist) /
+      distances$env_dist_norm_score <- (distances$distance_env - min_dist) /
                                               (max_dist - min_dist)
     } else {
-      distances$distance_std <- 0
+      distances$env_dist_norm_score <- 0
     }
 
     # MERGE DISTANCES BACK TO GRID
 
     grid_distances <- merge(estNO_WS, distances[, c("cell_id",
                                                     "distance_env",
-                                                    "distance_std",
+                                                    "env_dist_norm_score",
                                                     "closest_ws_cell")],
                             by = "cell_id", all.x = TRUE)
 
@@ -198,7 +196,7 @@ calculate_environmental_distance <- function(pca_raster,
     plot_std_variable(
       data = grid_distances,
       study_area = study_area_pol_crs,
-      var = distance_std,
+      var = env_dist_norm_score,
       ws_cells = ws_cells,
       title = "Standardized Environmental Distance to WS Cells",
       fill_name = "Env. Distance",
@@ -221,7 +219,7 @@ calculate_environmental_distance <- function(pca_raster,
 
       # Filtrar solo non-WS para el mapa bivariado
       biv_data <- grid_distances[!grid_distances$cell_id %in% ws_cells$cell_id, ]
-      biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$distance_std), ]
+      biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$env_dist_norm_score), ]
 
       if (nrow(biv_data) > 0) {
         # Create bivariate map using create_bivariate_3x3
@@ -229,7 +227,7 @@ calculate_environmental_distance <- function(pca_raster,
           data = biv_data,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
-          y_var = distance_std,
+          y_var = env_dist_norm_score,
           ws_cells = ws_cells,
           title = "Bivariate Map: Ignorance vs Environmental Distance",
           xlab = "Ignorance score (1 - complet_std)",

@@ -17,10 +17,10 @@
 #' @param resolution Numeric. Grid cell resolution (required if grid is NULL)
 #' @param cell_shape Character. Shape of grid cells: "hexagon" or "square" (default: "hexagon")
 #' @param crs Numeric. Coordinate reference system (default: 4326)
-#' @param include Character vector. Metrics to include in the priority score.
-#'   Options: "complet_inv", "min_distance_norm", "distance_std",
-#'   "year_standardized", "accesibility_sum". Default: all except "accesibility_sum"
-#'   (since higher accessibility means easier to survey, not higher priority).
+#' @param include_feasibility Character vector. Metrics to include in the priority score for accessibility.
+#'   Options: "min_geodistance_norm_score", "accesibility_score".
+#' @param include_knowledge Character vector. Metrics to include in the priority score for knowledge.
+#'   Options: "env_dist_norm_score","score_year_norm",
 #' @param na_replace Numeric. Value used to replace NA in integrated metrics (default: 0)
 #'
 #' @return A list containing:
@@ -47,7 +47,7 @@
 #'   cell_shape = "hexagon"
 #' )
 #' }
-survey_priorization <- function(completeness_results,
+survey_priorization <- function(completeness_results = NULL,
                                 temporal_results = NULL,
                                 geo_distance_results = NULL,
                                 env_distance_results = NULL,
@@ -59,12 +59,9 @@ survey_priorization <- function(completeness_results,
                                 resolution = NULL,
                                 cell_shape = "hexagon",
                                 crs = 4326,
-                                include = c("accesibility_sum", "min_distance_norm",
-                                            "complet_inv", "year_standardized",
-                                            "distance_std"),
-                                include_acces = c("accesibility_sum", "min_distance_norm"),
-                                include_know = c("complet_inv", "year_standardized",
-                                                 "distance_std")
+                                include_feasibility = c("accesibility_score", "min_distance_norm"),
+                                include_knowledge = c("score_year_norm",
+                                                 "env_dist_norm_score")
                                ) {
 
   # ============================================================
@@ -133,12 +130,12 @@ survey_priorization <- function(completeness_results,
   # Base: completeness (REQUIRED)
   sp <- completeness_results$estimators[, c("Area", "complet_std", "well_surveyedC")]
   sp <- dplyr::rename(sp, cell_id = Area)
-  sp$complet_inv <- 1 - sp$complet_std
+  sp$complet_invert_score <- 1 - sp$complet_std
 
   # Temporal coverage (optional)
   if (!is.null(temporal_results) && !is.null(temporal_results$standardized_coverage)) {
-    if ("year_standardized" %in% names(temporal_results$standardized_coverage)) {
-      temporal_pr <- temporal_results$standardized_coverage[, c("cell_id", "year_standardized")]
+    if ("score_year_norm" %in% names(temporal_results$standardized_coverage)) {
+      temporal_pr <- temporal_results$standardized_coverage[, c("cell_id", "score_year_norm")]
       temporal_pr <- sf::st_drop_geometry(temporal_pr)
       sp <- merge(sp, temporal_pr, by = "cell_id", all = TRUE)
       message("  + temporal coverage added")
@@ -157,8 +154,8 @@ survey_priorization <- function(completeness_results,
 
   # Environmental distance (optional)
   if (!is.null(env_distance_results) && !is.null(env_distance_results$distances_by_cell)) {
-    if ("distance_std" %in% names(env_distance_results$distances_by_cell)) {
-      env_distance_pr <- env_distance_results$distances_by_cell[, c("cell_id", "distance_std")]
+    if ("env_dist_norm_score" %in% names(env_distance_results$distances_by_cell)) {
+      env_distance_pr <- env_distance_results$distances_by_cell[, c("cell_id", "env_dist_norm_score")]
       sp <- merge(sp, env_distance_pr, by = "cell_id", all = TRUE)
       message("  + environmental distance added")
     }
@@ -166,8 +163,8 @@ survey_priorization <- function(completeness_results,
 
   # Infrastructure accessibility (optional)
   if (!is.null(infrastructure_results) && !is.null(infrastructure_results$accessibility_summary)) {
-    if ("accesibility_sum" %in% names(infrastructure_results$accessibility_summary)) {
-      dist_infrast_pr <- infrastructure_results$accessibility_summary[, c("cell_id", "accesibility_sum")]
+    if ("accesibility_score" %in% names(infrastructure_results$accessibility_summary)) {
+      dist_infrast_pr <- infrastructure_results$accessibility_summary[, c("cell_id", "accesibility_score")]
       dist_infrast_pr <- sf::st_drop_geometry(dist_infrast_pr)
       sp <- merge(sp, dist_infrast_pr, by = "cell_id", all = TRUE)
       message("  + infrastructure accessibility added")
@@ -176,9 +173,9 @@ survey_priorization <- function(completeness_results,
   # ============================================================
   # 4. REPLACE NA VALUES
   # ============================================================
-  metric_cols <- c("complet_inv", "year_standardized",
-                   "min_distance_norm", "distance_std",
-                   "accesibility_sum")
+  metric_cols <- c("complet_invert_score", "score_year_norm",
+                   "min_distance_norm", "env_dist_norm_score",
+                   "accesibility_score")
   existing_metrics <- metric_cols[metric_cols %in% names(sp)]
 
   for (col in existing_metrics) {
@@ -188,7 +185,7 @@ survey_priorization <- function(completeness_results,
       message(paste("  Replaced", n_na, "NA values in", col, "with", 1))
     }
   }
-  # sp_sf <- sp_sf |> filter(!is.na(complet_inv))
+  # sp_sf <- sp_sf |> filter(!is.na(complet_invert_score))
 
   # ============================================================
   # 4. COMPUTE INTEGRATED PRIORITY SCORE
@@ -196,6 +193,7 @@ survey_priorization <- function(completeness_results,
   message("Computing integrated priority score...")
 
   # Check which requested metrics are available
+  include <- c(include_feasibility,include_knowledge)
   available_include <- include[include %in% names(sp)]
   missing_include <- include[!include %in% names(sp)]
 
@@ -209,12 +207,12 @@ survey_priorization <- function(completeness_results,
   }
 
   # Compute the sum (all metrics are already standardized 0-1, higher = higher priority)
-  sp$acces_priority_sum <- rowSums(sp[, c("accesibility_sum",  "min_distance_norm"), drop = FALSE],
+  sp$acces_priority_sum <- rowSums(sp[, c("accesibility_score",  "min_geodistance_norm_score"), drop = FALSE],
                                 na.rm = TRUE)
 
-  sp$know_priority_sum <- rowSums(sp[, c("complet_inv",
-                                         # "year_standardized",
-                                         "distance_std"), drop = FALSE],
+  sp$know_priority_sum <- rowSums(sp[, c("complet_invert_score",
+                                         # "score_year_norm",
+                                         "env_dist_norm_score"), drop = FALSE],
                                   na.rm = TRUE)
 
   # ============================================================

@@ -154,15 +154,15 @@ temporal_coverage <- function(data,
     # Standardize temporal coverage (0-1 scale)
   grid_temp <- grid_temp |>
     dplyr::mutate(
-      year_standardized = dplyr::case_when(
+      score_year_norm = dplyr::case_when(
         year_median < yearMin ~ 0,
         year_median > yearMax ~ 1,
         TRUE ~ (year_median - yearMin) / (yearMax - yearMin)
       )
     )
 
-  grid_temp$year_standardized[is.na(grid_temp$year_standardized)] <- 0
-  grid_temp$year_inv <- 1 - grid_temp$year_standardized
+  grid_temp$score_year_norm[is.na(grid_temp$score_year_norm)] <- 0
+  grid_temp$year_inv <- 1 - grid_temp$score_year_norm
   grid_temp <- sf::st_filter(grid_temp, study_area_pol_crs)
 
   # Get well-surveyed cells
@@ -181,9 +181,17 @@ temporal_coverage <- function(data,
     standardized_coverage = grid_temp[, c("cell_id",
                                           "year_median",
                                           "year_iqr",
-                                          "year_standardized",
-                                          "geometry")]
+                                          "score_year_norm")]
   )
+
+  # Save results
+  saveRDS(grid_temp[, c("cell_id",
+                        "year_median",
+                        "year_iqr",
+                        "score_year_norm")], "temporal_results.rds")
+
+  message(paste("Temporal coverage analysis complete! Results saved to:",
+                output_dir))
 
   return(invisible(results))
 }

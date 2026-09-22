@@ -126,31 +126,4 @@ create_infrastructure_maps <- function(all_cells, infrastructure_sf,
     ggplot2::ggsave(paste0("Std_Distance_to_", layer_name, "_Map.png"),
                     norm_map, dpi = 600, width = 8, height = 6)
   }
-
-  # Map showing intersecting vs non-intersecting cells
-  if ("intersects_feature" %in% names(all_cells)) {
-    all_cells$intersect_status <- factor(all_cells$intersects_feature,
-                                         levels = c(0, 1),
-                                         labels = c("No intersect", "Intersect"))
-
-    status_map <- ggplot2::ggplot() +
-      ggplot2::geom_sf(data = study_area, fill = "lightgrey", color = "darkgrey") +
-      ggplot2::geom_sf(data = all_cells,
-                       ggplot2::aes(fill = intersect_status),
-                       color = "transparent",
-                       alpha = 0.7) +
-      ggplot2::scale_fill_manual(name = "Status",
-                                 values = c("No intersect" = "steelblue",
-                                            "Intersect" = "darkred")) +
-      ggplot2::theme_minimal() +
-      ggplot2::labs(title = paste("Cells Intersecting with", layer_name)) +
-      ggplot2::theme(
-        plot.background = ggplot2::element_rect(fill = "white", color = "transparent"),
-        plot.title = ggplot2::element_text(size = 16, face = "bold", hjust = 0.5),
-        axis.text = ggplot2::element_text(size = 12, face = "bold")
-      )
-
-    ggplot2::ggsave(paste0("Intersection_Status_", layer_name, "_Map.png"),
-                    status_map, dpi = 600, width = 8, height = 6)
-  }
 }

@@ -254,9 +254,9 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
 
   if (length(dist_cols) > 0) {
     # Calculate sum of normalized distances
-    all_distances$accesibility_sum <- rowSums(all_distances[, dist_cols],
+    all_distances$accesibility_score <- rowSums(all_distances[, dist_cols],
                                               na.rm = TRUE)
-    all_distances$accesibility_sum[is.na(all_distances$accesibility_sum)] <- 0
+    all_distances$accesibility_score[is.na(all_distances$accesibility_score)] <- 0
 
     # Calculate mean accessibility
     all_distances$accesibility_mean <- rowMeans(all_distances[, dist_cols],
@@ -288,7 +288,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   plot_std_variable(
     data = accessibility,
     study_area = study_area_pol_crs,
-    var = accesibility_sum,
+    var = accesibility_score,
     ws_cells = ws_cells_sf,
     title = "Accessibility to Infrastructure",
     fill_name = "Accessibility\nscore",
@@ -310,7 +310,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
       complet_inv_data <- complet_inv_data |> sf::st_drop_geometry()
 
       biv_data <- merge(accessibility, complet_inv_data, by = "cell_id", all.x = TRUE)
-      biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$accesibility_sum), ]
+      biv_data <- biv_data[!is.na(biv_data$complet_inv) & !is.na(biv_data$accesibility_score), ]
       sf::st_crs(biv_data) <- sf::st_crs(study_area_pol_crs)
 
         # Create bivariate map using create_bivariate_3x3 (universal)
@@ -318,7 +318,7 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
           data = biv_data,
           study_area = study_area_pol_crs,
           x_var = complet_inv,
-          y_var = accesibility_sum,
+          y_var = accesibility_score,
           ws_cells = ws_cells_sf,
           title = "Bivariate Map: Knowledge Gap vs Accessibility",
           xlab = "Knowledge gap (ignorance score)",
@@ -336,7 +336,6 @@ calc_distance_to_infrastructure <- function(infrastructure_layers,
   # SAVE RESULTS
 
   # Save accessibility results
-  saveRDS(accessibility, "accessibility_index.rds")
   write.csv(sf::st_drop_geometry(accessibility), "accessibility_index.csv",
             row.names = FALSE)
 
