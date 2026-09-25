@@ -148,3 +148,10 @@ surv_priorization_results <- survey_priorization(completeness_results = complete
                     include_knowledge = c("score_year_norm", "env_dist_norm_score")
 )
 
+# Vista previa (más rápido, para desarrollo)
+devtools::build_rmd("vignettes/enviCoveR_intro.Rmd")
+# Construye la vignette y actualiza inst/doc/
+devtools::build_vignettes()
+
+# Verificar que se generó correctamente
+list.files("inst/doc")
