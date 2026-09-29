@@ -1,5 +1,5 @@
 ---
-title: "coverkipR: An Introduction"
+title: "coverkipR: An Introduction to the coverage and priorization package"
 author: "C. Ronquillo"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
@@ -14,10 +14,11 @@ editor_options:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
+	message = FALSE,
+	warning = FALSE,
+	collapse = TRUE,
+	comment = "#>"
 )
-
 library(enviCoveR)
 library(sf)
 library(rnaturalearth)
@@ -37,7 +38,7 @@ The package is modular so users can run individual assessments or combine them i
 
 # Installation
 
-```{r}
+```{r eval=FALSE, include=FALSE}
 (install.packages / devtools::install_github)
 
 ```
@@ -47,33 +48,68 @@ The package is modular so users can run individual assessments or combine them i
 1.  A dataframe of validated species occurrence records with at least 3 columns including species name and coordinates in decimal degrees (Longitude, Latitude). For the temporal analysis the dataset should include 'Year' column with temporal information (format YYYY).
 
 ```{r}
-# Load occurrences dataset (3 column format: Species, Longitude, Latitude)
+# Load occurrences dataset
 data_path <- system.file("extdata/mossIberBryo_2.csv", package = "enviCoveR")
 data_year <- fread(data_path, sep = ";")
+
 data <- data_year[,c(-4)]
-head(data)
+head(data_year)
 ```
 
-2.  A study area polygon (can be downloaded using rnaturalearth package, see Massicotte & South, 2023)
+2.  A study area polygon (can be downloaded using rnaturalearth package, see Massicotte & South, 2023) or loaded as sf spatial object.
 
-```{r}
-# Load study area
+```{r message=FALSE, warning=FALSE}
+# Load study area from rnaturalearth
 study_area <- ne_states(country = c("Spain"),
-                            returnclass = "sf") %>%
-                      dplyr::filter(region %in% c('Madrid',
-                                             'Castilla-La Mancha',
-                                                'Extremadura'))
+                      returnclass = "sf") |>
+          dplyr::filter(region %in% c('Madrid',
+                                     'Castilla-La Mancha',                                      'Extremadura'))
 ```
 
 3.  Grid (choose between options):
 
-    a\. Provided by the user.
+    a\.
+    Provided by the user.
 
-    b\. Created by the function: choose cell resolution (*res*) and shape (*hexagonal* or *square*). This grid can be set up in any CRS but internally the function will transform the spatial object into the WGS84 reference. That allows the user to establish the size of the cell in meters. The default option, however, must be in degrees.
+    ```{r}
+    grid <- read_sf('YourShapefileGrid.gpkg')
+    grid_crs = 4326
+    ```
 
-    WARNING! A common grid (extent, resolution and shape) is required for valid map comparisons.
+    b\.
+    Created by the function: choose cell resolution (*res*) and shape (*hexagonal* or *square*).
+    This grid can be set up in any CRS but internally the function will transform the spatial object into the WGS84 reference.
+    That allows the user to establish the size of the cell in meters.
+    The default option, however, must be in degrees.
+    In the example below the analyses will be run using a grid of resolution = 0.4 and cell_shape = 'hex'.
 
-4.  Infrastructure spatial features.
+    WARNING!
+    A common grid (extent, resolution and shape) is required for valid map comparisons.
+    Also, use the same reference system/projection in grid_crs argument (default grid_crs = 4326).
+
+4.  Spatial bias towards Infrastructures (only use if calc_distance_to_infrastructure).
+
+    - A list of SpatVector or sf objects representing the features.
+      Spatial information can be uploaded from rnaturalEarth (e.g. populated places, roads or railroads), or by adding any variable associated with potential survey trends such as rivers, protected areas, or the location of institutions and museums.
+
+      ```{r}
+      gaz <- list()
+      roads_path <- system.file("extdata/naturalEarth/roads_iberia.gpkg", package = "enviCoveR")
+      gaz[[1]] <- terra::vect(roads_path)
+      names(gaz)[[1]] <- 'Roads'
+
+      pplaces_path <- system.file("extdata/naturalEarth/populatedPlaces_iberia.gpkg", package = "enviCoveR")
+      gaz[[2]] <- terra::vect(pplaces_path)
+      names(gaz)[[2]] <- 'Populated_places'
+
+      urban_path <- system.file("extdata/naturalEarth/urban_areas_iberia.gpkg", package = "enviCoveR")
+      gaz[[3]] <- terra::vect(urban_path)
+      names(gaz)[[3]] <- 'Urban_areas'
+      ```
+
+5.  A folder with an environmental set of rasters (.tif) with the same extent and resolution.
+
+    All variables must be continuous (e.g. climatic – CHELSA, WorldClim or habitat soil, Corine Land Cover, etc.) and have to be resampled and rescaled to a uniform grid prior to analysis. 
 
 # Workflow overview
 
@@ -124,16 +160,13 @@ It is based on the R package functions from knowBR, Lobo et al. (2018).
 
 *Inputs:*
 
-- Occurrence data.
-- Study area polygon (spatial feature).
-- Grid / Grid resolution and cell shape.
 - Thresholds to define well-surveyed cells:
   - Records_t: minimum number of records per cell.
   - Ratio_t: minimum species‑to‑records ration (e.g. ratio = 2 means for each new record collected there are 0.5 new species added).
   - Slope_t: maximum final slope of the species accumulation curve.
   - Completeness_t: minimum completeness (%).
 
-```{r}
+```{r eval=FALSE, message=TRUE, include=FALSE}
 completeness_results <- inventory_completeness( 
 
   data = data, 
@@ -144,8 +177,7 @@ completeness_results <- inventory_completeness(
   Records_t = 15, 
   Ratio_t = 2, 
   Slope_t = 0.15, 
-  Completeness_t = 75, 
-  grid_crs = 4326
+  Completeness_t = 75
 ) 
 ```
 
@@ -155,25 +187,23 @@ completeness_results <- inventory_completeness(
 
 - ‘Standard error of the estimators.csv’ and ‘Species per site.csv’ text files.
 
+- ‘WS_centroids.csv’ text file and ‘WS_centroids_sf.rds’ Spatial feature with centroids of WSc for subsequent analyses.
+
 - ‘completeness_thresholds.png’.
   Plot of distribution records, ratio and slope VS completeness values.
 
-  ![](images/completeness_thresholds.png)
+  ![(from left to right) correlation between inventory completeness (%) and number of records, species-to-records ratio, and final slope of the species accumulation curve per grid cell. Red lines represent the selected thresholds for WSc selection: here minimum records = 5, minimum species‑to‑records ratio = 3, and maximum slope = 0.2. The grey line in all panels indicates the completeness threshold (65%), above which cells are considered sufficiently inventoried. Highlighted regions of each panel correspond to cells that meet the criteria individually and could be classified as WSc.](images/completeness_thresholds.png)
+
+- ‘wellSurveyCells_Map.png’ map of inventory completeness values (0-100) and well surveyed cells.
+
+  ![Inventory completeness estimates obtained from inventory_completeness(). Completeness ranges from 0 to 100%, with well‑surveyed cells (WS) outlined in black.](images/wellSurveyCells_Map.png){width="428"}
 
 - ‘invComplSTD_Map.png’.
   Map of normalized inventory completeness values and well surveyed cells.
 
-  ![](images/invComplSTD_Map.png)
+  ![Normalized inventory completeness (0–1) across the study area, where higher values indicate better‑sampled cells. WSc selected by threshold criteria are outlined in black in all panels.](images/invComplSTD_Map.png){width="473"}
 
-- ‘wellSurveyCells_Map.png’ map of inventory completeness values (0-100) and well surveyed cells.
-
-  ![](images/wellSurveyCells_Map.png)
-
-- ‘WS_centroids.csv’ text file and ‘WS_centroids_sf.rds’ Spatial feature with centroids of WSc for subsequent analyses.
-
-## 
-
-## #--- Sampling feasibility —#
+## #--- Sampling feasibility —
 
 ### 2. Geographical distance to well-suveyed cells.
 
@@ -182,8 +212,6 @@ For every non-WSc, the function computes the minimum geographic distance (km) to
 
 *Inputs:*
 
-- Study area polygon (spatial feature).
-- Grid resolution and cell shape.
 - completeness_results\$estimators from inventory_completeness().
 
 ```{r}
@@ -201,13 +229,14 @@ geo_distance_results <- calc_geographical_distance(
 
 - ‘geographical_distance_results.rds’ RDS object with a list containing the outputs of the function.
 
-- ‘MinGeogDistance.png’ of normalized geographical distance to WSc (0-1).
+- ‘MinGeogDistance.png’.
+  of normalized geographical distance to WSc (0-1).
 
-  ![](images/MinGeogDistanceStd_Map.png){width="337"}
+  ![Normalized geographical distance to the nearest well-surveyed cell (WSc), ranging from 0 (closest) to 1 (farthest).](images/MinGeogDistanceStd_Map.png){width="337"}
 
 - ‘Bivariate_Map_distance_vs_ignorance_Map.png’ Map of the score vs knowledge-gap score.
 
-  ![](images/Bivariate_Map_distance_vs_ignorance_Map-01.png){width="313"}![](images/Bivariate_Map_distance_vs_ignorance_Legend.png){width="118"}
+  ![ivariate map comparing the knowledge-gap score (1 – normalized inventory completeness) and the normalized geographical distance to the nearest WSc. Brown colour indicates cells with both high ignorance and high remoteness to WSc, representing priority areas for future survey efforts.](images/Bivariate_Map_distance_vs_ignorance_Map-01.png){width="313"}![](images/Bivariate_Map_distance_vs_ignorance_Legend.png){width="118"}
 
 ### 3. Sampling accessibility.
 
@@ -216,29 +245,9 @@ It assigns distance zero to cells that intersect the feature.
 
 *Inputs:*
 
-- Study area polygon (spatial feature).
-
-- Grid resolution and cell shape.
-
 - completeness_results\$estimators from inventory_completeness().
 
-- A list of SpatVector or sf objects representing the features.
-  Spatial information can be uploaded from rnaturalEarth (e.g. populated places, roads or railroads), or by adding any variable associated with potential survey trends such as rivers, protected areas, or the location of institutions and museums. 
-
-  ```{r}
-  gaz <- list()
-  roads_path <- system.file("extdata/naturalEarth/roads_iberia.gpkg", package = "enviCoveR")
-  gaz[[1]] <- terra::vect(roads_path)
-  names(gaz)[[1]] <- 'Roads'
-
-  pplaces_path <- system.file("extdata/naturalEarth/populatedPlaces_iberia.gpkg", package = "enviCoveR")
-  gaz[[2]] <- terra::vect(pplaces_path)
-  names(gaz)[[2]] <- 'Populated_places'
-
-  urban_path <- system.file("extdata/naturalEarth/urban_areas_iberia.gpkg", package = "enviCoveR")
-  gaz[[3]] <- terra::vect(urban_path)
-  names(gaz)[[3]] <- 'Urban_areas'
-  ```
+- A list of SpatVector or sf objects representing features.
 
 - Layer_names of the infrastructures.
 
@@ -250,14 +259,12 @@ infrast_names <- c('Roads','Populated_places','Urban_areas')
 dist_infrast_results <- 
 
 calc_distance_to_infrastructure( 
-
   infrastructure_layers = gaz, 
   layer_names = infrast_names, 
   study_area_pol = study_area, 
   dir_e = 'wd3', 
   resolution = 0.4, 
   cell_shape = 'hex', 
-  ws_centroids = WS_centroids_sf, 
   completeness_estimators = completeness_results$estimators
   ) 
 ```
@@ -266,25 +273,25 @@ calc_distance_to_infrastructure(
 
 - Maps (.png) with minimum distance in km for each variable.
 
-  ![](images/Distance_to_Populated_places_Map.png){width="157"}![](images/Distance_to_Roads_Map.png){width="157"}![](images/Distance_to_Urban_areas_Map.png){width="157"}
+  ![Minimum distance in km from each intersected grid cell to the infrastructure intersected (here populated places derived from Natural Earth data.)](images/Distance_to_Populated_places_Map.png){width="157"}![Minimum distance in km from each intersected grid cell to the infrastructure intersected (here roads derived from Natural Earth data.)](images/Distance_to_Roads_Map.png){width="157"}![Minimum distance in km from each intersected grid cell to the infrastructure intersected (here urban areas derived from Natural Earth data.)](images/Distance_to_Urban_areas_Map.png){width="157"}
 
 - Maps (.png) with minimum normalized distance in km for each variable.
 
-  ![](images/Std_Distance_to_Populated_places_Map-01.png){width="157"}![](images/Std_Distance_to_Roads_Map.png){width="157"}![](images/Std_Distance_to_Urban_areas_Map.png){width="157"}
+  ![Minimum distance normalized (0-1) from each intersected grid cell to the infrastructure intersected (here populated places derived from Natural Earth data.)](images/Std_Distance_to_Populated_places_Map-01.png){width="157"}![Minimum distance normalized (0-1) from each intersected grid cell to the infrastructure intersected (here roads derived from Natural Earth data.)](images/Std_Distance_to_Roads_Map.png){width="157"}![Minimum distance normalized (0-1) from each intersected grid cell to the infrastructure intersected (here urban areas derived from Natural Earth data.)](images/Std_Distance_to_Urban_areas_Map.png){width="157"}
 
 - RDS objects with minimum distance aggregated to the grid cells of the study for each variable.
 
 - Infrastructure_Accessibility_Map.png with accessibility score of each cell (sum).
 
-  ![](images/Infrastructure_Accessibility_Map.png)
+  ![Sum of the normalized minimum distance ranging from 0 (closest) to 1 (farthest) from each cell to different infrastructure features (here roads, populated places and urban areas).](images/Infrastructure_Accessibility_Map.png)
 
 - ‘Bivariate_Ignorance_vs_Accessibility_Map.png’ Map of the score vs knowledge-gap score.
 
-  ![](images/Bivariate_Ignorance_vs_Accessibility_Map.png){width="329"}![](images/Bivariate_Ignorance_vs_Accessibility_Legend.png){width="131"}
+  ![Bivariate map comparing the knowledge-gap score with the sampling accessibility based on the normalized geographical distance to infrastructures. Brown colour indicates cells with both high ignorance and high remoteness, representing priority areas for future survey efforts.](images/Bivariate_Ignorance_vs_Accessibility_Map.png){width="329"}![](images/Bivariate_Ignorance_vs_Accessibility_Legend.png){width="131"}
 
 - ‘accessibility_index.csv’ Combined accessibility index (sum of normalized distances across layers).
 
-## #--- Knowledge coverage —#
+## #--- Knowledge coverage —
 
 ### 4. Temporal coverage
 
@@ -293,11 +300,7 @@ Calculates the median and interquartile range year of collection of the cells th
 
 *Inputs:*
 
-- Occurrence data (4 column format: Species, Longitude, Latitude, Year).
-
-- Study area polygon (spatial feature).
-
-- Grid/Grid resolution and shape.
+- completeness_results\$estimators from inventory_completeness().
 
 - User‑defined reference for the temporal window:
 
@@ -325,40 +328,37 @@ temporal_results <- temporal_coverage(
 
 - ‘Median_Temporal_Coverage_Map.png’ and ‘IQR_Temporal_Coverage_Map.png’ maps with normalized temporal median and IQR per cell. 
 
-  ![](images/Median_Temporal_Coverage_Map.png){width="200"}![](images/IQR_Temporal_Coverage_Map.png){width="200"}
+  ![Median year of collection of the occurrence records per grid cell, darker colours indicating less recent sampling.](images/Median_Temporal_Coverage_Map.png){width="300"}![Interquartil Range of year of collection of the occurrence records per grid cell, darker colours indicating larger ranges.](images/IQR_Temporal_Coverage_Map.png){width="300"}
 
 - ‘Bivariate_Ignorance_vs_Temporal.png’ Map of the score vs knowledge-gap score.
 
-  ![](images/Bivariate_Ignorance_vs_Temporal_Map.png){width="270"} ![](images/Bivariate_Ignorance_vs_Temporal_Legend.png){width="163"}
+  ![ivariate map comparing the knowledge-gap score with the normalized temporal coverage (based on median year of collection), where brown colour indicates cells with both high ignorance and older data.](images/Bivariate_Ignorance_vs_Temporal_Map.png){width="350"} ![](images/Bivariate_Ignorance_vs_Temporal_Legend.png){width="163"}
 
-### 5. Environmental coverage
+### 5. Environmental assessment
 
-Processes a set of raster layers (e.g., climate variables), standardises them, and reduces dimensionality through PCA returning the scores, component rasters, and the proportion of variance explained by each axis.
-All variables must be continuous (e.g. climatic – CHELSA, WorldClim or habitat soil, Corine Land Cover, etc.) and have to be resampled and rescaled to a uniform grid prior to analysis. 
+The user may use calculate_multaxis_pca() function to previously assess whether a PCA can be informative to summarise the environmental variables. 
+It processes a set of raster layers that must be continuous (e.g. climatic – CHELSA, WorldClim or habitat soil, Corine Land Cover, etc.) and have to be resampled and rescaled to a uniform grid prior to analysis. 
+The function crops and masks the stack of rasters based on the polygon of the study area provided.
+It standardizes them and reduces dimensionality through PCA returning the scores, component rasters, and the proportion of variance explained by each axis.
 
-Users must characterize the environmental space (PCA), and then **i)** evaluate to what extent WSc cover it, and **ii)** compute environmental distances to them. 
+A broken‑stick analysis is provided to assist in selecting the number of significant axes ([Legendre & Legendre, 1998](bookmark://Legendre1998)).
 
-A broken‑stick analysis is also provided to assist in selecting the number of significant axes. 
+Both measures are provided to guide axis selection, while the rotated axes are employed for subsequent environmental space analyses.
+Non-significant values of explained variance in the first two axis indicate that the user should consider other variables or analyse the bias separately for each variable avoiding the use of ordination techniques as PCA.
 
-‘broken stick’ evaluation ([Legendre & Legendre, 1998](bookmark://Legendre1998)) as a criterion to select only the significant axis. 
+Small discrepancies may be observed between the variance percentages reported for the rotated axes and the eigenvalues used for the broken-stick test due to the rotation d using the ‘varimax’ method to facilitate the ecological interpretation., the PCA axes are which redistributes the explained variance among components without altering the total variance. 
 
 *Inputs:*
 
-- Study area polygon (spatial feature). 
+- Raster cells can be aggregated internally into other resolution by the argument aggr_factor of the function (default value is 1 - original resolution).
 
-  The function crops and masks the stack of rasters based on the polygon of the study area provided.
+- Number of axes to be evaluated (default noaxis = 2). 
 
-- Aggregation factor for rasters (default = 1). 
-
-  raster cells can be aggregated internally into other resolution by the argument aggr_factor of the function (default value is 1 - original resolution).
-
-- Number of axes to be evaluated (default = 2). 
-
-  The argument noaxis is 2 by default which enables the creation of the 2D environmental space, if the user set any other value the function only retrieves a print of the percentage of explained variance. 
+  Enables the creation of the 2D environmental space, if the user set any other value the function prints the percentages of explained variance. 
 
 - Resolution for environmental space binning (default = 0.2).
-
-  each of them a representation of a unique environmental type ([Coelho et al., 2023](bookmark://Coelho2023)). Low bin size tends to represent a patchy non-continuous environmental space which difficult the overlap comparison between WSc and whole study area 
+  each of them a representation of a unique environmental type ([Coelho et al., 2023](bookmark://Coelho2023)).
+  Low bin size tends to represent a patchy non-continuous environmental space which difficult the overlap comparison between WSc and whole study area 
 
 ```{r}
 multpca_results <- calculate_multaxis_pca( 
@@ -373,70 +373,50 @@ multpca_results <- calculate_multaxis_pca(
 
 *Outputs:*
 
-- ‘PCA_Axis_X_Map.png’. N maps according to the number of axes assessed with the geographical distribution of PC scores values. 
+- ‘PCA_Axis_X_Map.png’.
+  N maps according to the number of axes assessed (noaxis =4) with the geographical distribution of PC scores values with the cell resolution of the rasters included (if aggr_factor is set by default =1, no aggregation is considered).
+  This allows users to understand the environmental conditions summarised in each axis based on the geographical distribution of the PCA values (i.e., precipitation tendencies, temperature gradients represented).
 
-  This function also returns maps of each axis considered with the cell resolution of the rasters included if aggr_factor is set by default (aggr_factor = 1).
+  ![](images/PCA_Axis_1_Map.png){width="300"}![](images/PCA_Axis_2_Map.png){width="300"}![](images/PCA_Axis_3_Map.png){width="300"}![](images/PCA_Axis_4_Map.png){width="300"}
 
 - ‘PCA_Biplot.png’ Biplot of the first two axis with variables considered. 
 
-- ‘pca_rasters.tif’ spatial object with scores information by cell in the study area. 
+  ![](images/PCA_Biplot.png){width="532"}
+
+- ‘pca_rasters.tif’ spatial object with scores information by cell in the study area.
 
 - ‘pca_results.rds’ RDS object with a list containing the outputs of the function. 
 
 ### 6. Environmental coverage
 
-Recreates the multidimensional space from environmental variables (climatic or habitat) derived from the occupied geographic space.
-Uses a two axis PCA or a vector provided by user.
-Allows to compare the environmental coverage between study area and WSc bins as ‘environmental domains’.
-Also includes an optional rarity assessment of the space covered by WSc (0 common - 1 rare). 
+The function calculate_env_coverage() quantifies how much of the environmental space (e.g., climate) is represented by occurrences and WSc selected previously. 
+Recreates the bidimensional space from environmental variables (climatic or habitat) derived from the occupied geographic space.
+This space is divided into equal size bins being each of them a representation of a unique environmental domain.
+
+Recommendation It uses a two axis PCA or a PCA provided by user.
+
+If rarity =TRUE -\> a rarity assessment is run of the space covered by WSc (0 common - 1 rare). 
 
 *Inputs:*
 
-- Occurrence data.
-- Study area polygon (spatial feature). 
-- 'Env_wd'. Working directory with environmental layers for the analysis. 
-
-If pca_method = "calculate" a folder of rasters (env_wd) while if pca_method = "user_provided" a pre‑computed PCA raster (user_pca). 
-
-It can either calculate a PCA from raster layers provided by the user (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
-
-It can either calculate a PCA from raster layers provided by the user (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
+- It can either calculate a PCA from raster layers provided in env_wd by the user (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
 
 \<!-
--# **Box1.** Example of the structure of the object ‘env_PCA’ that needs to be provided by the user if pca_method = "user_provided". 
+-# **Box1.** Example of the structure of the object ‘env_PCA’ if pca_method = "user_provided". 
 
 ```{r}
 readPCA
 summary()
 ```
 
-- Aggregation factor for rasters (default = 1) 
+- Aggregation factor for rasters (default = 1, keep the original resolution). 
 
-- 'well_surveyed_centroids'.
-  Spatial feature with centroids of WSc from inventory_completeness(). 
+- completeness_results\$well_surveyed_centroids from inventory_completeness().
 
 - 'replications’.
-  Number of null model replications in Schoeners’ D comparison. 
+  Number of null model replications in Schoeners’ D overlap test. 
 
 - Resolution for environmental space binning (default = 0.2). 
-
-- 
-
-*Outputs:*
-
-- ‘environmental_coverage_results.rds’ RDS object containing the outputs of the function. 
-- ‘pca_rasters.tif’ Rasters of the environmental space (area, occurrences, WS cells).
-- ‘pca_calculation_results.rds’ R object with the PCA output. 
-- Schoener’s D value and p‑value, and “statistical_tests_results.txt” Kolmogorov-Smirnov test and significance to check the bias of each axis. 
-- “environmental_space_plot.png” Plot of environmental space with marginal density plots. 
-- If rarity = TRUE:  
-  - ‘rarity_density_plot.png' Rarity index density plot (0 commonness – 1 rarest).
-
-  - ‘rarity_geographic_map.png' map of the geographical distribution of rarity.
-
-  - ‘environmental_space_rarity.png’ corresponding environmental space plot.
-
-  - ‘rarity_ks_test .txt’ Kolmogorov-Smirnov test and significance to check the bias. 
 
 ```{r}
 climatic_results <- calculate_env_coverage(  
@@ -452,39 +432,77 @@ climatic_results <- calculate_env_coverage(
     ) 
 ```
 
+*Outputs:*
+
+- ‘environmental_coverage_results.rds’ RDS object containing the outputs of the function. 
+
+- ‘pca_rasters.tif’ Rasters of the environmental space (area, occurrences, WS cells).
+
+- ‘pca_calculation_results.rds’ R object with the PCA output. 
+
+- Schoener’s D value and p‑value, and “statistical_tests_results.txt” Kolmogorov-Smirnov test and significance to check the bias of each axis. 
+
+  ```{r}
+
+  ```
+
+- “environmental_space_plot.png” Plot of environmental space with marginal density plots.
+
+  ![environmental space occupied by the study area (light grey), the occurrence records (dark grey), and the well‑surveyed cells (WSc, blue)](images/environmental_space_plot.png)
+
+- If rarity = TRUE:  
+
+  - ‘rarity_density_plot.png' Rarity index density plot (0 commonness – 1 rarest).
+
+  - ‘rarity_geographic_map.png' map of the geographical distribution of rarity.
+
+  - ‘environmental_space_rarity.png’ corresponding environmental space plot.
+
+  - ‘rarity_ks_test .txt’ Kolmogorov-Smirnov test and significance of the bias. 
+
 ### 7. Environmental distance
 
-Quantitative measure of the geographical distance between all the cells of the study area and the infrastructures that generates potential survey bias.
+Quantitative measure of the environmental distance between each cell and the nearest WSc assigning the minimum Euclidean value.
 
 *Inputs:*
 
-- ws_pca_coordinates’. PCA coordinates of WS cells (return from the calculate_env_coverage()). 
-- ‘completeness_estimators’ (return from inventory_completeness()) 
-- Study area polygon (spatial feature). 
-- Grid.
+- pca_raster return from calculate_env_coverage().
+
+- ws_pca_coordinates. PCA coordinates of WS cells return from the calculate_env_coverage(). 
+
+- completeness_results\$estimators from inventory_completeness().
+
+- completeness_results\$well_surveyed_centroids from inventory_completeness().
+
+  ```{r}
+  env_distance_results <- calculate_environmental_distance( 
+    pca_raster = climatic_results$pca_raster, 
+    ws_pca_coordinates = climatic_results$env_space_ws_df, 
+    well_surveyed_centroids =     completeness_results$well_surveyed_centroids, 
+    completeness_estimators = completeness_results$estimators, 
+    study_area_pol = study_area, 
+    dir_e = 'wd6', 
+    grid = grid, 
+    resolution = 0.4, 
+    cell_shape = "hexagon"
+  )
+  ```
 
 *Outputs:*
 
 - ‘environmental_distance_map.png’. Map of environmental distance aggregated to the grid cells of the study (minimum value per grid cell). 
+
+  ![](images/environmental_distance_map.png)
+
 - ‘grid_environmental_distances.rds’ RDS object with minimum environmental distance aggregated to the grid cells of the study. 
+
 - ‘environmental_distances_by_cell.rds’ RDS object with minimum environmental distance by raster cell. 
+
 - ‘Bivariate_Ignorance_vs_EnvDistance_Map.png’ Map of the score vs knowledge-gap score. 
 
-```{r}
-env_distance_results <- calculate_environmental_distance( 
-        pca_raster = climatic_results$pca_raster, 
-        ws_pca_coordinates = climatic_results$env_space_ws_df, 
-        well_surveyed_centroids = completeness_results$well_surveyed_centroids, 
-        completeness_estimators = completeness_results$estimators, 
-        study_area_pol = study_area, 
-        dir_e = 'wd6', 
-        grid = grid, 
-        resolution = 0.4, 
-        cell_shape = "hexagon"
-       ) 
-```
+  ![](images/Bivariate_Ignorance_vs_EnvDistance_Map.png){width="474"}![](images/Bivariate_Ignorance_vs_EnvDistance_Legend.png){width="152"}
 
-## Integrated survey prioritization
+  # Integrated survey prioritization
 
 +--------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------+
 |                                                                                                                                      |                                                                                               |
