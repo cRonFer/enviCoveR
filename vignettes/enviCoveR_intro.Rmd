@@ -442,21 +442,17 @@ climatic_results <- calculate_env_coverage(
 
 - Schoener’s D value and p‑value, and “statistical_tests_results.txt” Kolmogorov-Smirnov test and significance to check the bias of each axis. 
 
-  ```{r}
-
-  ```
-
 - “environmental_space_plot.png” Plot of environmental space with marginal density plots.
 
   ![environmental space occupied by the study area (light grey), the occurrence records (dark grey), and the well‑surveyed cells (WSc, blue)](images/environmental_space_plot.png)
 
 - If rarity = TRUE:  
 
-  - ‘rarity_density_plot.png' Rarity index density plot (0 commonness – 1 rarest).
+  - ‘rarity_density_plot.png' Rarity index density plot (0 commonness – 1 rarest).![](images/clipboard-141423547.png)
 
-  - ‘rarity_geographic_map.png' map of the geographical distribution of rarity.
+  - ‘rarity_geographic_map.png' map of the geographical distribution of rarity.![](images/clipboard-2710375403.png)
 
-  - ‘environmental_space_rarity.png’ corresponding environmental space plot.
+  - ‘environmental_space_rarity.png’ corresponding environmental space plot.![](images/clipboard-3311312539.png)
 
   - ‘rarity_ks_test .txt’ Kolmogorov-Smirnov test and significance of the bias. 
 
@@ -468,7 +464,8 @@ Quantitative measure of the environmental distance between each cell and the nea
 
 - pca_raster return from calculate_env_coverage().
 
-- ws_pca_coordinates. PCA coordinates of WS cells return from the calculate_env_coverage(). 
+- ws_pca_coordinates.
+  PCA coordinates of WS cells return from the calculate_env_coverage(). 
 
 - completeness_results\$estimators from inventory_completeness().
 
@@ -490,7 +487,8 @@ Quantitative measure of the environmental distance between each cell and the nea
 
 *Outputs:*
 
-- ‘environmental_distance_map.png’. Map of environmental distance aggregated to the grid cells of the study (minimum value per grid cell). 
+- ‘environmental_distance_map.png’.
+  Map of environmental distance aggregated to the grid cells of the study (minimum value per grid cell). 
 
   ![](images/environmental_distance_map.png)
 
@@ -509,35 +507,19 @@ Quantitative measure of the environmental distance between each cell and the nea
 +======================================================================================================================================+===============================================================================================+
 | - completeness_results from inventory_completeness()function.                                                                        | - Map of ‘Accessibility Integrated Score’ (.png).                                             |
 |                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             | <!-- -->                                                                                      |
-|                                                                                                                                      |                                                                                               |
 | - temporal_results from temporal_coverage() function.                                                                                | - Map of ‘Survey Prioritization: Knowledge Integrated Score’ (.png).                          |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             | <!-- -->                                                                                      |
 |                                                                                                                                      |                                                                                               |
 | - geo_distance_results from calc_geographical_distance() function.                                                                   | - ‘survey_priorization.rds’ RDS object summary of cells assessed and scores and metrics used. |
 |                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
 | - env_distance_results from  calculate_environmental_distance() function.                                                            |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
 |                                                                                                                                      |                                                                                               |
 | - infrastructure_results from calc_distance_to_infrastructure() function.                                                            |                                                                                               |
 |                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
 | - Study area polygon (spatial feature).                                                                                              |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
 |                                                                                                                                      |                                                                                               |
 | - Grid.                                                                                                                              |                                                                                               |
 |                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
 | - ‘include_feasibility Metrics to include in the priority score for accessibility ("accesibility_score","min_geodistance_norm_score" |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
 |                                                                                                                                      |                                                                                               |
 | - ‘include_knowledge’. Metrics to include in the priority score for knowledge ("score_year_norm","env_dist_norm_score")              |                                                                                               |
 +--------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------+
@@ -550,7 +532,7 @@ surv_priorization_results <- survey_priorization(
       env_distance_results = env_distance_results,
       infrastructure_results = infrastructure_results,
       study_area_pol = study_area,
-      dir_e = 'p8',
+      dir_e = 'wd7',
       resolution = 0.4,
       cell_shape = "hexagon",
       include_feasibility = c("accesibility_score", "min_geodistance_norm_score"),
