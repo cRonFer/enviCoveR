@@ -18,14 +18,13 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 
-library(enviCoveR)
 library(sf)
 library(rnaturalearth)
 library(data.table)
 library(stringr)
 ```
 
-# Introduction
+## Introduction
 
 **CoverkipR** provides a single, reproducible framework that identifies areas for the priorization of survey efforts through the assessment of biases and gaps in biodiversity data.
 
@@ -35,26 +34,28 @@ library(stringr)
 
 The package is modular so users can run individual assessments or combine them into an integrated priority score.
 
-# Installation
+## Installation
 
 ```{r}
-(install.packages / devtools::install_github)
+
+# devtools::install_github("enviCoveR", username = cRonFer)
+library(enviCoveR)
 
 ```
 
-# Data requirements
+## Data requirements
 
-1.  A dataframe of validated species occurrence records with at least 3 columns including species name and coordinates in decimal degrees (Longitude, Latitude). For the temporal analysis the dataset should include 'Year' column with temporal information (format YYYY).
+1.  A **dataframe** of validated species occurrence records with at least **3 columns** including species name and coordinates in decimal degrees (Longitude, Latitude). For the temporal analysis the dataset should include 'Year' column with temporal information (format YYYY).
 
 ```{r}
 # Load occurrences dataset (3 column format: Species, Longitude, Latitude)
 data_path <- system.file("extdata/mossIberBryo_2.csv", package = "enviCoveR")
 data_year <- fread(data_path, sep = ";")
 data <- data_year[,c(-4)]
-head(data)
+head(data_year)
 ```
 
-2.  A study area polygon (can be downloaded using rnaturalearth package, see Massicotte & South, 2023)
+2.  A **study area polygon** (can be downloaded using *rnaturalearth* package, see *Massicotte & South, 2023*)
 
 ```{r}
 # Load study area
@@ -65,17 +66,20 @@ study_area <- ne_states(country = c("Spain"),
                                                 'Extremadura'))
 ```
 
-3.  Grid (choose between options):
+3.  **Grid** (choose between options):
 
-    a\. Provided by the user.
+    **a.** Provided by the user.
 
-    b\. Created by the function: choose cell resolution (*res*) and shape (*hexagonal* or *square*). This grid can be set up in any CRS but internally the function will transform the spatial object into the WGS84 reference. That allows the user to establish the size of the cell in meters. The default option, however, must be in degrees.
+    **b.** Created by the function: choose cell resolution (*res*) and shape (*hexagonal* or *square*).
+    This grid can be set up in any CRS but internally the function will transform the spatial object into the WGS84 reference.
+    That allows the user to establish the size of the cell in meters.
+    The default option, however, must be in degrees.
 
-    WARNING! A common grid (extent, resolution and shape) is required for valid map comparisons.
+    **WARNING!** A common grid (**same** **extent, resolution and shape)** is required for valid map comparisons.
 
 4.  Infrastructure spatial features.
 
-# Workflow overview
+## Workflow overview
 
 ```{mermaid}
 
@@ -108,7 +112,7 @@ flowchart TD
     classDef purple fill:#ce93d8,stroke:#6a1b9a,stroke-width:2px,color:#000
 ```
 
-# Glossary of terms
+## Glossary of terms
 
 - Well-surveyed cell (WSc)
 
@@ -122,7 +126,7 @@ The `inventory_completeness()` function calculates the quantitative measure of h
 Identifies well-surveyed cells (WSc) based on user-defined thresholds.
 It is based on the R package functions from knowBR, Lobo et al. (2018).
 
-*Inputs:*
+#### *Inputs:*
 
 - Occurrence data.
 - Study area polygon (spatial feature).
@@ -133,7 +137,7 @@ It is based on the R package functions from knowBR, Lobo et al. (2018).
   - Slope_t: maximum final slope of the species accumulation curve.
   - Completeness_t: minimum completeness (%).
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 completeness_results <- inventory_completeness( 
 
   data = data, 
@@ -149,44 +153,44 @@ completeness_results <- inventory_completeness(
 ) 
 ```
 
-*Outputs:*
+#### *Outputs:*
 
 - Table of estimators as in knowBR ('Estimators.CSV') with values by cell of completeness, slope, ratio, observed richness, estimated richness and well_surveyedC labelled.
 
 - ‘Standard error of the estimators.csv’ and ‘Species per site.csv’ text files.
 
+- ‘WS_centroids.csv’ text file and ‘WS_centroids_sf.rds’ Spatial feature with centroids of WSc for subsequent analyses.
+
 - ‘completeness_thresholds.png’.
   Plot of distribution records, ratio and slope VS completeness values.
 
-  ![](images/completeness_thresholds.png)
+  ![](images/completeness_thresholds.png){width="372"}
 
 - ‘invComplSTD_Map.png’.
   Map of normalized inventory completeness values and well surveyed cells.
 
-  ![](images/invComplSTD_Map.png)
+  ![](images/invComplSTD_Map.png){width="365"}
 
 - ‘wellSurveyCells_Map.png’ map of inventory completeness values (0-100) and well surveyed cells.
 
-  ![](images/wellSurveyCells_Map.png)
-
-- ‘WS_centroids.csv’ text file and ‘WS_centroids_sf.rds’ Spatial feature with centroids of WSc for subsequent analyses.
+  ![](images/wellSurveyCells_Map.png){width="350" height="300"}
 
 ## 
 
-## #--- Sampling feasibility —#
+## Sampling feasibility
 
 ### 2. Geographical distance to well-suveyed cells.
 
 Quantitative measure of the geographical distance between all the cells that has been sampled and the WSc weighted by their own inventory completeness value.
 For every non-WSc, the function computes the minimum geographic distance (km) to the nearest WSc, nomalizes it ('distance_norm'), and combines it with the knowledge-gap score
 
-*Inputs:*
+#### *Inputs:*
 
 - Study area polygon (spatial feature).
 - Grid resolution and cell shape.
 - completeness_results\$estimators from inventory_completeness().
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 geo_distance_results <- calc_geographical_distance( 
 
   completeness_estimators = completeness_results$estimators, 
@@ -197,7 +201,7 @@ geo_distance_results <- calc_geographical_distance(
   ) 
 ```
 
-*Outputs:*
+#### *Outputs:*
 
 - ‘geographical_distance_results.rds’ RDS object with a list containing the outputs of the function.
 
@@ -214,7 +218,7 @@ geo_distance_results <- calc_geographical_distance(
 Quantitative measure of the minimum geographical distance between all the cells of the study area and the infrastructures that generates potential survey bias.
 It assigns distance zero to cells that intersect the feature.
 
-*Inputs:*
+#### *Inputs:*
 
 - Study area polygon (spatial feature).
 
@@ -225,7 +229,7 @@ It assigns distance zero to cells that intersect the feature.
 - A list of SpatVector or sf objects representing the features.
   Spatial information can be uploaded from rnaturalEarth (e.g. populated places, roads or railroads), or by adding any variable associated with potential survey trends such as rivers, protected areas, or the location of institutions and museums. 
 
-  ```{r}
+  ```{r, eval= TRUE, include= TRUE}
   gaz <- list()
   roads_path <- system.file("extdata/naturalEarth/roads_iberia.gpkg", package = "enviCoveR")
   gaz[[1]] <- terra::vect(roads_path)
@@ -246,7 +250,7 @@ It assigns distance zero to cells that intersect the feature.
 infrast_names <- c('Roads','Populated_places','Urban_areas')
 ```
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 dist_infrast_results <- 
 
 calc_distance_to_infrastructure( 
@@ -262,7 +266,7 @@ calc_distance_to_infrastructure(
   ) 
 ```
 
-*Outputs:*
+#### *Outputs:*
 
 - Maps (.png) with minimum distance in km for each variable.
 
@@ -276,7 +280,7 @@ calc_distance_to_infrastructure(
 
 - Infrastructure_Accessibility_Map.png with accessibility score of each cell (sum).
 
-  ![](images/Infrastructure_Accessibility_Map.png)
+  ![](images/Infrastructure_Accessibility_Map.png){width="325"}
 
 - ‘Bivariate_Ignorance_vs_Accessibility_Map.png’ Map of the score vs knowledge-gap score.
 
@@ -284,14 +288,14 @@ calc_distance_to_infrastructure(
 
 - ‘accessibility_index.csv’ Combined accessibility index (sum of normalized distances across layers).
 
-## #--- Knowledge coverage —#
+## Knowledge coverage
 
 ### 4. Temporal coverage
 
 Evaluation of the temporal representativeness of all the biodiversity records assessed.
 Calculates the median and interquartile range year of collection of the cells that has been sampled based on the information provided by the biodiversity records. 
 
-*Inputs:*
+#### *Inputs:*
 
 - Occurrence data (4 column format: Species, Longitude, Latitude, Year).
 
@@ -305,7 +309,7 @@ Calculates the median and interquartile range year of collection of the cells th
 
   yearMax (last year considered if needed, default = 2030 for plotting purposes). 
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 temporal_results <- temporal_coverage( 
   data = data_year, 
   study_area_pol = study_area, 
@@ -317,7 +321,7 @@ temporal_results <- temporal_coverage(
   ) 
 ```
 
-*Outputs:*
+#### *Outputs:*
 
 - ‘temporal_results.rds’ RDS object with a list containing the outputs of the function. 
 
@@ -329,7 +333,7 @@ temporal_results <- temporal_coverage(
 
 - ‘Bivariate_Ignorance_vs_Temporal.png’ Map of the score vs knowledge-gap score.
 
-  ![](images/Bivariate_Ignorance_vs_Temporal_Map.png){width="270"} ![](images/Bivariate_Ignorance_vs_Temporal_Legend.png){width="163"}
+  ![](images/Bivariate_Ignorance_vs_Temporal_Map.png){width="270"} ![](images/Bivariate_Ignorance_vs_Temporal_Legend.png){width="103"}
 
 ### 5. Environmental coverage
 
@@ -338,11 +342,9 @@ All variables must be continuous (e.g. climatic – CHELSA, WorldClim or habitat
 
 Users must characterize the environmental space (PCA), and then **i)** evaluate to what extent WSc cover it, and **ii)** compute environmental distances to them. 
 
-A broken‑stick analysis is also provided to assist in selecting the number of significant axes. 
+A broken‑stick analysis is also provided to assist in selecting the number of significant axes ([Legendre & Legendre, 1998](bookmark://Legendre1998)).
 
-‘broken stick’ evaluation ([Legendre & Legendre, 1998](bookmark://Legendre1998)) as a criterion to select only the significant axis. 
-
-*Inputs:*
+#### *Inputs:*
 
 - Study area polygon (spatial feature). 
 
@@ -358,9 +360,10 @@ A broken‑stick analysis is also provided to assist in selecting the number of 
 
 - Resolution for environmental space binning (default = 0.2).
 
-  each of them a representation of a unique environmental type ([Coelho et al., 2023](bookmark://Coelho2023)). Low bin size tends to represent a patchy non-continuous environmental space which difficult the overlap comparison between WSc and whole study area 
+  each of them a representation of a unique environmental type ([Coelho et al., 2023](bookmark://Coelho2023)).
+  Low bin size tends to represent a patchy non-continuous environmental space which difficult the overlap comparison between WSc and whole study area 
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 multpca_results <- calculate_multaxis_pca( 
     study_area_pol = study_area, 
     env_wd = env_wd, 
@@ -371,9 +374,10 @@ multpca_results <- calculate_multaxis_pca(
     ) 
 ```
 
-*Outputs:*
+#### *Outputs:*
 
-- ‘PCA_Axis_X_Map.png’. N maps according to the number of axes assessed with the geographical distribution of PC scores values. 
+- ‘PCA_Axis_X_Map.png’.
+  N maps according to the number of axes assessed with the geographical distribution of PC scores values. 
 
   This function also returns maps of each axis considered with the cell resolution of the rasters included if aggr_factor is set by default (aggr_factor = 1).
 
@@ -390,22 +394,15 @@ Uses a two axis PCA or a vector provided by user.
 Allows to compare the environmental coverage between study area and WSc bins as ‘environmental domains’.
 Also includes an optional rarity assessment of the space covered by WSc (0 common - 1 rare). 
 
-*Inputs:*
+#### *Inputs:*
 
 - Occurrence data.
 - Study area polygon (spatial feature). 
 - 'Env_wd'. Working directory with environmental layers for the analysis. 
 
-If pca_method = "calculate" a folder of rasters (env_wd) while if pca_method = "user_provided" a pre‑computed PCA raster (user_pca). 
+It can either calculate a PCA from raster layers provided by the user in env_wd (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
 
-It can either calculate a PCA from raster layers provided by the user (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
-
-It can either calculate a PCA from raster layers provided by the user (pca_method = "calculate") or accept a user‑provided PCA object (pca_method = "user_provided").
-
-\<!-
--# **Box1.** Example of the structure of the object ‘env_PCA’ that needs to be provided by the user if pca_method = "user_provided". 
-
-```{r}
+```{r, eval=FALSE, include= TRUE}
 readPCA
 summary()
 ```
@@ -420,62 +417,65 @@ summary()
 
 - Resolution for environmental space binning (default = 0.2). 
 
-- 
+  ```{r, eval=FALSE, include= TRUE}
+  climatic_results <- calculate_env_coverage(  
+                                             data = data,  
+                                             study_area = study_area,  
+                                             dir_e = 'wd5',  
+                                             well_surveyed_centroids = completeness_results$well_surveyed_centroids,
+                                             pca_method = 'calculate',
+                                             env_wd = env_wd,
+                                             replications = 100,
+                                             env_space_res = 0.2,
+                                             rarity_analysis = TRUE
+                                                    ) 
+  ```
 
-*Outputs:*
+#### *Outputs:*
 
 - ‘environmental_coverage_results.rds’ RDS object containing the outputs of the function. 
 - ‘pca_rasters.tif’ Rasters of the environmental space (area, occurrences, WS cells).
 - ‘pca_calculation_results.rds’ R object with the PCA output. 
 - Schoener’s D value and p‑value, and “statistical_tests_results.txt” Kolmogorov-Smirnov test and significance to check the bias of each axis. 
 - “environmental_space_plot.png” Plot of environmental space with marginal density plots. 
-- If rarity = TRUE:  
+- **If rarity = TRUE:**  
+  - ‘rarity_ks_test .txt’ Kolmogorov-Smirnov test and significance to check the bias. 
+
   - ‘rarity_density_plot.png' Rarity index density plot (0 commonness – 1 rarest).
+
+    ![](images/clipboard-2454479141.png){width="380" height="150"}
 
   - ‘rarity_geographic_map.png' map of the geographical distribution of rarity.
 
-  - ‘environmental_space_rarity.png’ corresponding environmental space plot.
+    ![](images/clipboard-4026507762.png){width="307"}
 
-  - ‘rarity_ks_test .txt’ Kolmogorov-Smirnov test and significance to check the bias. 
-
-```{r}
-climatic_results <- calculate_env_coverage(  
-    data = data,  
-    study_area = study_area,  
-    dir_e = 'wd5',  
-    well_surveyed_centroids = completeness_results$well_surveyed_centroids,  
-    pca_method = 'calculate',  
-    env_wd = env_wd,  
-    replications = 100,  
-    env_space_res = 0.2,  
-    rarity_analysis = TRUE
-    ) 
-```
+  - ‘environmental_space_rarity.png’ corresponding environmental space plot.![](images/clipboard-2922589085.png){width="327"}
 
 ### 7. Environmental distance
 
 Quantitative measure of the geographical distance between all the cells of the study area and the infrastructures that generates potential survey bias.
 
-*Inputs:*
+#### *Inputs:*
 
 - ws_pca_coordinates’. PCA coordinates of WS cells (return from the calculate_env_coverage()). 
 - ‘completeness_estimators’ (return from inventory_completeness()) 
 - Study area polygon (spatial feature). 
-- Grid.
+- Grid/Grid resolution and shape.
 
-*Outputs:*
+#### *Outputs:*
 
 - ‘environmental_distance_map.png’. Map of environmental distance aggregated to the grid cells of the study (minimum value per grid cell). 
 - ‘grid_environmental_distances.rds’ RDS object with minimum environmental distance aggregated to the grid cells of the study. 
 - ‘environmental_distances_by_cell.rds’ RDS object with minimum environmental distance by raster cell. 
 - ‘Bivariate_Ignorance_vs_EnvDistance_Map.png’ Map of the score vs knowledge-gap score. 
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 env_distance_results <- calculate_environmental_distance( 
         pca_raster = climatic_results$pca_raster, 
         ws_pca_coordinates = climatic_results$env_space_ws_df, 
         well_surveyed_centroids = completeness_results$well_surveyed_centroids, 
         completeness_estimators = completeness_results$estimators, 
+        
         study_area_pol = study_area, 
         dir_e = 'wd6', 
         grid = grid, 
@@ -490,33 +490,18 @@ env_distance_results <- calculate_environmental_distance(
 |                                                                                                                                      |                                                                                               |
 +======================================================================================================================================+===============================================================================================+
 | - completeness_results from inventory_completeness()function.                                                                        | - Map of ‘Accessibility Integrated Score’ (.png).                                             |
+| - temporal_results from temporal_coverage() function.                                                                                |                                                                                               |
+| - geo_distance_results from calc_geographical_distance() function.                                                                   | <!-- -->                                                                                      |
 |                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             | <!-- -->                                                                                      |
+| <!-- -->                                                                                                                             | - Map of ‘Survey Prioritization: Knowledge Integrated Score’ (.png).                          |
 |                                                                                                                                      |                                                                                               |
-| - temporal_results from temporal_coverage() function.                                                                                | - Map of ‘Survey Prioritization: Knowledge Integrated Score’ (.png).                          |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             | <!-- -->                                                                                      |
-|                                                                                                                                      |                                                                                               |
-| - geo_distance_results from calc_geographical_distance() function.                                                                   | - ‘survey_priorization.rds’ RDS object summary of cells assessed and scores and metrics used. |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| - env_distance_results from  calculate_environmental_distance() function.                                                            |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
+| - distance_results from  calculate_environmental_distance() function.                                                                | <!-- -->                                                                                      |
 | - infrastructure_results from calc_distance_to_infrastructure() function.                                                            |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| - Study area polygon (spatial feature).                                                                                              |                                                                                               |
+| - Study area polygon (spatial feature).                                                                                              | - ‘survey_priorization.rds’ RDS object summary of cells assessed and scores and metrics used. |
 |                                                                                                                                      |                                                                                               |
 | <!-- -->                                                                                                                             |                                                                                               |
 |                                                                                                                                      |                                                                                               |
 | - Grid.                                                                                                                              |                                                                                               |
-|                                                                                                                                      |                                                                                               |
-| <!-- -->                                                                                                                             |                                                                                               |
-|                                                                                                                                      |                                                                                               |
 | - ‘include_feasibility Metrics to include in the priority score for accessibility ("accesibility_score","min_geodistance_norm_score" |                                                                                               |
 |                                                                                                                                      |                                                                                               |
 | <!-- -->                                                                                                                             |                                                                                               |
@@ -524,17 +509,19 @@ env_distance_results <- calculate_environmental_distance(
 | - ‘include_knowledge’. Metrics to include in the priority score for knowledge ("score_year_norm","env_dist_norm_score")              |                                                                                               |
 +--------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------+
 
-```{r}
+```{r, eval=FALSE, include= TRUE}
 surv_priorization_results <- survey_priorization(
       completeness_results = completeness_results,
       temporal_results = temporal_results,
       geo_distance_results = geo_distance_results,
       env_distance_results = env_distance_results,
       infrastructure_results = infrastructure_results,
+      
       study_area_pol = study_area,
       dir_e = 'p8',
       resolution = 0.4,
       cell_shape = "hexagon",
+      
       include_feasibility = c("accesibility_score", "min_geodistance_norm_score"),
       include_knowledge = c("score_year_norm", "env_dist_norm_score")
 )
