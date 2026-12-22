@@ -1,0 +1,5 @@
+---
+output: github_document
+---
+
+```{r, child="vignettes/enviCoveR_intro.Rmd"}
