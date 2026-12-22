@@ -3,3 +3,12 @@ output: github_document
 ---
 
 ```{r, child="vignettes/enviCoveR_intro.Rmd"}
+```
+
+
+
+```{r setup-readme, include=FALSE}
+knitr::opts_chunk$set(
+  fig.path ="images/README-"
+)
+
